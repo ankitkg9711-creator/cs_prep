@@ -44,8 +44,11 @@ export type InlineContent =
   | { type: "bold"; children: InlineContent[] }
   | { type: "italic"; children: InlineContent[] }
   | { type: "code"; text: string }
+  | { type: "highlight"; children: InlineContent[] }
   | { type: "lesson-link"; lessonId: string; children: InlineContent[] }
   | { type: "external-link"; href: string; children: InlineContent[] };
+
+export type RichText = string | InlineContent[];
 
 export interface Chapter {
   id: string;
@@ -146,67 +149,68 @@ export interface KarnaughMapData {
 // Practice / MCQ options
 export interface QuizOption {
   id: string;
-  text: string;
+  text: RichText;
 }
 
 export type LessonBlock =
   // Core prose
   | { type: "heading"; level: 2 | 3 | 4; text: string; id?: string }
-  | { type: "paragraph"; text: string }
-  | { type: "list"; style: "bullet" | "number"; items: string[] }
-  | { type: "definition"; term: string; definition: string }
-  | { type: "callout"; variant: "info" | "tip" | "warning" | "exam"; title?: string; text: string }
-  | { type: "keyPoints"; points: string[] }
-  | { type: "summary"; points: string[]; title?: string }
+  | { type: "paragraph"; text: RichText }
+  | { type: "list"; style: "bullet" | "number"; items: RichText[] }
+  | { type: "definition"; term: string; definition: RichText }
+  | { type: "callout"; variant: "info" | "tip" | "warning" | "exam"; title?: string; text: RichText }
+  | { type: "highlight"; text: RichText; title?: string }
+  | { type: "keyPoints"; points: RichText[] }
+  | { type: "summary"; points: RichText[]; title?: string }
   // Pedagogical
   | {
       type: "steps";
       title?: string;
-      steps: { title?: string; text: string }[];
+      steps: { title?: string; text: RichText }[];
     }
   | {
       type: "comparison";
       title?: string;
       columns: string[]; // e.g. ["Feature","Stack","Queue"]
-      rows: string[][];
+      rows: RichText[][];
     }
   | {
       type: "worked-example";
       title: string;
-      problem: string;
-      steps: { title?: string; text: string }[];
-      finalAnswer?: string;
+      problem: RichText;
+      steps: { title?: string; text: RichText }[];
+      finalAnswer?: RichText;
     }
   | {
       type: "common-mistakes";
-      items: { mistake: string; correction: string }[];
+      items: { mistake: RichText; correction: RichText }[];
     }
   | {
       type: "exam-pattern";
       exam: string;
-      note: string;
+      note: RichText;
       frequency?: "rare" | "occasional" | "frequent" | "very-frequent";
     }
   | {
       type: "practice-question";
       id: string;
-      prompt: string;
-      questionType: "mcq" | "multi-select" | "true-false";
+      prompt: RichText;
+      questionType?: "mcq";
       options: QuizOption[];
       correctAnswer: string | string[];
-      explanation?: string;
+      explanation?: RichText;
       difficulty?: Difficulty;
     }
-  | { type: "flashcards"; cards: { front: string; back: string }[]; title?: string }
+  | { type: "flashcards"; cards: { front: RichText; back: RichText }[]; title?: string }
   // Media & code
   | { type: "code"; language?: string; code: string; caption?: string }
   | { type: "image"; src: string; alt: string; caption?: string; width?: number; height?: number }
   // Math
   | { type: "math-inline"; latex: string }
   | { type: "math-block"; latex: string; label?: string }
-  | { type: "formula"; latex: string; name: string; description?: string }
+  | { type: "formula"; latex: string; name: string; description?: RichText }
   // Tables
-  | { type: "table"; headers: string[]; rows: string[][]; caption?: string; dense?: boolean }
+  | { type: "table"; headers: string[]; rows: RichText[][]; caption?: string; dense?: boolean }
   | {
       type: "truth-table";
       variables: string[];
@@ -225,7 +229,7 @@ export type LessonBlock =
       from: "binary" | "octal" | "decimal" | "hexadecimal";
       to: "binary" | "octal" | "decimal" | "hexadecimal";
       input: string;
-      steps: string[];
+      steps: RichText[];
       result: string;
     }
   | {
@@ -233,7 +237,7 @@ export type LessonBlock =
       operation: "add" | "subtract" | "multiply" | "divide";
       operands: string[]; // binary strings
       result: string;
-      steps?: string[];
+      steps?: RichText[];
     };
 
 // -------------------------------------------------------------------
@@ -279,15 +283,14 @@ export interface Lesson {
 // Quiz
 // -------------------------------------------------------------------
 
-export type QuestionType = "mcq" | "multi-select" | "true-false" | "short-answer";
+export type QuestionType = "mcq";
 
 export interface QuizQuestion {
   id: string;
-  prompt: string;
-  choices: string[];
-  correctIndex: number; // canonical single-answer index
-  correctIndices?: number[]; // for multi-select
-  explanation: string;
+  prompt: RichText;
+  choices: RichText[];
+  correctIndex: number;
+  explanation: RichText;
   questionType?: QuestionType; // defaults to "mcq"
   difficulty?: Difficulty;
   tags?: string[];

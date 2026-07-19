@@ -6,7 +6,7 @@ Built with **Next.js 15 App Router**, **TypeScript**, and **Tailwind CSS**. Depl
 ## Local development
 
 ```bash
-npm install
+npm ci
 npm run dev      # http://localhost:8080
 ```
 
@@ -16,11 +16,11 @@ npm run dev      # http://localhost:8080
 npm run build    # emits ./out/
 ```
 
-The workflow at `.github/workflows/deploy.yml` builds and deploys `out/` to GitHub Pages
+The workflow at `.github/workflows/nextjs.yml` builds and deploys `out/` to GitHub Pages
 on every push to `main`. The base path is derived from the repo name automatically.
 
 For local previews without a subpath: `NEXT_PUBLIC_BASE_PATH="" npm run build`.
-To simulate the GH Pages subpath locally: `NEXT_PUBLIC_BASE_PATH="/my-repo" npm run build`.
+To simulate the GH Pages subpath locally: `NEXT_PUBLIC_BASE_PATH="/cs_prep" npm run build`.
 
 ## Architecture
 
@@ -29,7 +29,8 @@ To simulate the GH Pages subpath locally: `NEXT_PUBLIC_BASE_PATH="/my-repo" npm 
 - `content/topics.ts` – topic metadata
 - `content/lessons/<subject>/*.ts` – one typed file per lesson
 - `content/quizzes/<subject>/*.ts` – one typed file per quiz
-- `content/lessons/index.ts` and `content/quizzes/index.ts` aggregate everything
+- `content/generated/*` - auto-generated registries; never edit manually
+- `content/lessons/index.ts` and `content/quizzes/index.ts` expose generated registries filtered by visibility
 - `lib/progress.ts` – localStorage progress (no server, no accounts)
 - `lib/search.ts` – build-time client-side search index
 - `components/lesson/LessonRenderer.tsx` – reusable lesson renderer
@@ -40,18 +41,20 @@ To simulate the GH Pages subpath locally: `NEXT_PUBLIC_BASE_PATH="/my-repo" npm 
 ### New lesson
 
 1. Create `content/lessons/<subject-id>/<lesson-id>.ts` exporting a `Lesson`.
-2. Import & append it in `content/lessons/index.ts`.
-3. Ensure the referenced `subjectId` and `chapterId` exist in `subjects.ts` / `chapters.ts`.
+2. Export exactly one typed `Lesson`.
+3. Ensure the referenced `subjectId` and `chapterId` exist.
+4. Run `npm run generate:content`.
 
 ### New quiz
 
 1. Create `content/quizzes/<subject-id>/<quiz-id>.ts` exporting a `Quiz`.
-2. Import & append it in `content/quizzes/index.ts`.
+2. Export exactly one typed `Quiz`.
 3. Link a lesson to the quiz by setting `quizId` on the lesson.
+4. Run `npm run generate:content`.
 
 ### New subject / chapter
 
-Add entries to `content/subjects.ts` and `content/chapters.ts`. Coming-soon entries
+Add subjects in `content/subject-categories.ts` and chapters in `content/chapters.ts`. Coming-soon entries
 render placeholder states automatically — no additional wiring required.
 
 Dynamic routes call `generateStaticParams()` from the typed content, so a new item

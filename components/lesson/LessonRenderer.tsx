@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Bookmark, BookmarkCheck, CheckCircle2, Copy } from "lucide-react";
-import type { Lesson, LessonBlock } from "@/content/types";
+import type { InlineContent, Lesson, LessonBlock, RichText } from "@/content/types";
+import { getLesson } from "@/content/lessons";
 import { markLessonComplete, readProgress, toggleBookmark } from "@/lib/progress";
 import { cn } from "@/lib/cn";
 import { MathBlock, MathInline } from "./Math";
@@ -90,15 +91,15 @@ function Block({ block }: { block: LessonBlock }) {
       return <Tag id={id}>{block.text}</Tag>;
     }
     case "paragraph":
-      return <p className="max-w-[72ch]">{withInlineMath(block.text)}</p>;
+      return <p className="max-w-[72ch]">{renderRichText(block.text)}</p>;
     case "list":
       return block.style === "number" ? (
         <ol className="list-decimal pl-6 space-y-1 my-4 max-w-[72ch]">
-          {block.items.map((i, k) => <li key={k}>{withInlineMath(i)}</li>)}
+          {block.items.map((i, k) => <li key={k}>{renderRichText(i)}</li>)}
         </ol>
       ) : (
         <ul className="list-disc pl-6 space-y-1 my-4 max-w-[72ch]">
-          {block.items.map((i, k) => <li key={k}>{withInlineMath(i)}</li>)}
+          {block.items.map((i, k) => <li key={k}>{renderRichText(i)}</li>)}
         </ul>
       );
     case "callout": {
@@ -111,10 +112,17 @@ function Block({ block }: { block: LessonBlock }) {
       return (
         <div className={cn("my-5 rounded-xl border p-4 max-w-[80ch]", tone)}>
           {block.title && <div className="font-semibold mb-1">{block.title}</div>}
-          <div className="text-sm">{withInlineMath(block.text)}</div>
+          <div className="text-sm">{renderRichText(block.text)}</div>
         </div>
       );
     }
+    case "highlight":
+      return (
+        <div className="my-5 max-w-[80ch] rounded-xl border border-warning/40 bg-warning/10 p-4">
+          {block.title && <div className="font-semibold mb-1">{block.title}</div>}
+          <div className="text-sm">{renderRichText(block.text)}</div>
+        </div>
+      );
     case "code":
       return (
         <pre className="my-5 rounded-xl bg-surface-2 border border-border p-4 overflow-x-auto text-xs font-mono leading-6">
@@ -125,7 +133,7 @@ function Block({ block }: { block: LessonBlock }) {
       return (
         <div className="my-5 rounded-xl border border-border bg-surface p-4 max-w-[80ch]">
           <div className="font-semibold">{block.term}</div>
-          <div className="mt-1 text-sm text-muted-fg">{withInlineMath(block.definition)}</div>
+          <div className="mt-1 text-sm text-muted-fg">{renderRichText(block.definition)}</div>
         </div>
       );
     case "table":
@@ -145,7 +153,7 @@ function Block({ block }: { block: LessonBlock }) {
                 <tr key={i} className="border-t border-border">
                   {r.map((c, j) => (
                     <td key={j} className={cn("px-3 align-top", block.dense ? "py-1" : "py-2")}>
-                      {withInlineMath(c)}
+                      {renderRichText(c)}
                     </td>
                   ))}
                 </tr>
@@ -159,7 +167,7 @@ function Block({ block }: { block: LessonBlock }) {
         <div className="my-5 rounded-xl border border-border bg-surface-2/50 p-4 max-w-[80ch]">
           <div className="text-xs font-semibold uppercase tracking-wider text-muted mb-2">Key points</div>
           <ul className="list-disc pl-5 space-y-1 text-sm">
-            {block.points.map((p, i) => <li key={i}>{withInlineMath(p)}</li>)}
+            {block.points.map((p, i) => <li key={i}>{renderRichText(p)}</li>)}
           </ul>
         </div>
       );
@@ -185,7 +193,7 @@ function Block({ block }: { block: LessonBlock }) {
             {block.title ?? "Summary"}
           </div>
           <ul className="list-disc pl-5 space-y-1 text-sm">
-            {block.points.map((p, i) => <li key={i}>{withInlineMath(p)}</li>)}
+            {block.points.map((p, i) => <li key={i}>{renderRichText(p)}</li>)}
           </ul>
         </div>
       );
@@ -201,7 +209,7 @@ function Block({ block }: { block: LessonBlock }) {
                 </span>
                 <div>
                   {s.title && <div className="font-medium">{s.title}</div>}
-                  <div className="text-sm text-muted-fg">{withInlineMath(s.text)}</div>
+                  <div className="text-sm text-muted-fg">{renderRichText(s.text)}</div>
                 </div>
               </div>
             </li>
@@ -219,7 +227,7 @@ function Block({ block }: { block: LessonBlock }) {
             <tbody>
               {block.rows.map((r, i) => (
                 <tr key={i} className="border-t border-border">
-                  {r.map((c, j) => <td key={j} className="px-3 py-2 align-top">{withInlineMath(c)}</td>)}
+                  {r.map((c, j) => <td key={j} className="px-3 py-2 align-top">{renderRichText(c)}</td>)}
                 </tr>
               ))}
             </tbody>
@@ -231,19 +239,19 @@ function Block({ block }: { block: LessonBlock }) {
         <section className="my-6 rounded-xl border border-accent/30 bg-accent/5 p-5 max-w-[80ch]">
           <div className="text-xs font-semibold uppercase tracking-wider text-accent mb-1">Worked example</div>
           <h3 className="font-display font-semibold mb-2">{block.title}</h3>
-          <p className="text-sm mb-3">{withInlineMath(block.problem)}</p>
+          <p className="text-sm mb-3">{renderRichText(block.problem)}</p>
           <ol className="space-y-2 list-decimal pl-5">
             {block.steps.map((s, i) => (
               <li key={i}>
                 {s.title && <div className="font-medium text-sm">{s.title}</div>}
-                <div className="text-sm text-muted-fg">{withInlineMath(s.text)}</div>
+                <div className="text-sm text-muted-fg">{renderRichText(s.text)}</div>
               </li>
             ))}
           </ol>
           {block.finalAnswer && (
             <div className="mt-3 rounded-md bg-success/10 border border-success/30 p-3 text-sm">
               <span className="font-semibold text-success">Answer: </span>
-              {withInlineMath(block.finalAnswer)}
+              {renderRichText(block.finalAnswer)}
             </div>
           )}
         </section>
@@ -255,8 +263,8 @@ function Block({ block }: { block: LessonBlock }) {
           <ul className="space-y-2">
             {block.items.map((it, i) => (
               <li key={i} className="text-sm">
-                <div><span className="font-medium">✗ </span>{withInlineMath(it.mistake)}</div>
-                <div className="text-muted-fg"><span className="font-medium text-success">✓ </span>{withInlineMath(it.correction)}</div>
+                <div><span className="font-medium">Issue: </span>{renderRichText(it.mistake)}</div>
+                <div className="text-muted-fg"><span className="font-medium text-success">Fix: </span>{renderRichText(it.correction)}</div>
               </li>
             ))}
           </ul>
@@ -269,7 +277,7 @@ function Block({ block }: { block: LessonBlock }) {
             <span>{block.exam}</span>
             {block.frequency && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] normal-case">{block.frequency}</span>}
           </div>
-          <p className="text-sm">{withInlineMath(block.note)}</p>
+          <p className="text-sm">{renderRichText(block.note)}</p>
         </div>
       );
     case "practice-question":
@@ -281,7 +289,7 @@ function Block({ block }: { block: LessonBlock }) {
         <div className="my-5 rounded-xl border border-border bg-surface p-4 max-w-[80ch]">
           <div className="text-xs font-semibold uppercase text-muted mb-1">Formula — {block.name}</div>
           <MathBlock expression={block.latex} />
-          {block.description && <p className="text-sm text-muted-fg mt-2">{withInlineMath(block.description)}</p>}
+          {block.description && <p className="text-sm text-muted-fg mt-2">{renderRichText(block.description)}</p>}
         </div>
       );
     case "image": {
@@ -304,7 +312,7 @@ function Block({ block }: { block: LessonBlock }) {
           </div>
           <div className="font-mono text-sm mb-2">Input: <span className="text-primary">{block.input}</span></div>
           <ol className="list-decimal pl-5 space-y-1 text-sm">
-            {block.steps.map((s, i) => <li key={i} className="font-mono">{s}</li>)}
+            {block.steps.map((s, i) => <li key={i} className="font-mono">{renderRichText(s)}</li>)}
           </ol>
           <div className="mt-2 font-mono text-sm">Result: <span className="text-success">{block.result}</span></div>
         </div>
@@ -319,7 +327,7 @@ function Block({ block }: { block: LessonBlock }) {
           </div>
           {block.steps && (
             <ol className="mt-2 list-decimal pl-5 space-y-1 text-sm">
-              {block.steps.map((s, i) => <li key={i} className="font-mono">{s}</li>)}
+              {block.steps.map((s, i) => <li key={i} className="font-mono">{renderRichText(s)}</li>)}
             </ol>
           )}
         </div>
@@ -335,21 +343,19 @@ function withBasePath(p: string): string {
 function PracticeQuestion({ block }: { block: Extract<LessonBlock, { type: "practice-question" }> }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [revealed, setRevealed] = useState(false);
-  const isMulti = block.questionType === "multi-select";
   const correct = Array.isArray(block.correctAnswer) ? block.correctAnswer : [block.correctAnswer];
   const isCorrect =
     picked.length === correct.length && picked.every((p) => correct.includes(p));
 
   const toggle = (id: string) => {
     if (revealed) return;
-    if (isMulti) setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
-    else setPicked([id]);
+    setPicked([id]);
   };
 
   return (
     <div className="my-6 rounded-xl border border-border bg-surface p-4 max-w-[80ch]">
       <div className="text-xs font-semibold uppercase text-muted mb-2">Practice question</div>
-      <p className="font-medium mb-3">{withInlineMath(block.prompt)}</p>
+      <p className="font-medium mb-3">{renderRichText(block.prompt)}</p>
       <div className="space-y-2">
         {block.options.map((o) => {
           const isPicked = picked.includes(o.id);
@@ -368,7 +374,7 @@ function PracticeQuestion({ block }: { block: Extract<LessonBlock, { type: "prac
               )}
               aria-pressed={isPicked}
             >
-              {withInlineMath(o.text)}
+              {renderRichText(o.text)}
             </button>
           );
         })}
@@ -394,7 +400,7 @@ function PracticeQuestion({ block }: { block: Extract<LessonBlock, { type: "prac
         <div className={cn("mt-3 rounded-md p-3 text-sm", isCorrect ? "bg-success/10 text-success" : "bg-danger/10 text-danger")}>
           {isCorrect ? "Correct!" : "Not quite — review the explanation below."}
           {block.explanation && (
-            <div className="mt-1 text-foreground">{withInlineMath(block.explanation)}</div>
+            <div className="mt-1 text-foreground">{renderRichText(block.explanation)}</div>
           )}
         </div>
       )}
@@ -413,6 +419,177 @@ function CopyLatex({ latex }: { latex: string }) {
       <Copy className="w-3 h-3" /> LaTeX
     </button>
   );
+}
+
+function Flashcards({ block }: { block: Extract<LessonBlock, { type: "flashcards" }> }) {
+  const [revealed, setRevealed] = useState<Record<number, boolean>>({});
+
+  return (
+    <section className="my-5 max-w-[80ch]" aria-label={block.title ?? "Flashcards"}>
+      {block.title && <h3 className="font-display font-semibold mb-3">{block.title}</h3>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {block.cards.map((card, index) => {
+          const isRevealed = !!revealed[index];
+          return (
+            <article key={index} className="rounded-xl border border-border bg-surface p-4">
+              <div className="text-xs uppercase text-muted mb-1">Front</div>
+              <div className="text-sm mb-3 font-medium">{renderRichText(card.front)}</div>
+              <button
+                type="button"
+                className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-surface-2"
+                aria-expanded={isRevealed}
+                onClick={() => setRevealed((current) => ({ ...current, [index]: !isRevealed }))}
+              >
+                {isRevealed ? "Hide answer" : "Reveal answer"}
+              </button>
+              <div className={cn("mt-3 border-t border-border pt-3 print:block", !isRevealed && "hidden print:block")}>
+                <div className="text-xs uppercase text-muted mb-1">Back</div>
+                <div className="text-sm text-muted-fg">{renderRichText(card.back)}</div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function KarnaughMap({ block }: { block: Extract<LessonBlock, { type: "karnaugh-map" }> }) {
+  const { data } = block;
+  const rowCount = data.cells.length;
+  const colCount = data.cells[0]?.length ?? 0;
+  const groupCells = new Map<string, { label: string; index: number }[]>();
+
+  data.groups?.forEach((group, groupIndex) => {
+    group.cells.forEach((cell) => {
+      const key = `${cell.row}:${cell.col}`;
+      const existing = groupCells.get(key) ?? [];
+      existing.push({ label: group.label ?? `G${groupIndex + 1}`, index: groupIndex });
+      groupCells.set(key, existing);
+    });
+  });
+
+  return (
+    <figure className="my-5 overflow-x-auto rounded-xl border border-border">
+      <table className="text-sm mx-auto border-collapse">
+        <caption className="sr-only">{data.caption ?? "Karnaugh map"}</caption>
+        <thead className="bg-surface-2">
+          <tr>
+            <th className="px-3 py-2 text-xs text-muted">
+              {data.variables.slice(0, Math.max(1, Math.floor(data.variables.length / 2))).join("")}
+              {" / "}
+              {data.variables.slice(Math.max(1, Math.floor(data.variables.length / 2))).join("")}
+            </th>
+            {data.colLabels.map((label) => (
+              <th key={label} className="px-3 py-2 font-mono">{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {data.cells.map((row, rowIndex) => (
+            <tr key={rowIndex} className="border-t border-border">
+              <th className="px-3 py-2 font-mono bg-surface-2">{data.rowLabels[rowIndex]}</th>
+              {row.map((value, colIndex) => {
+                const groups = groupCells.get(`${rowIndex}:${colIndex}`) ?? [];
+                return (
+                  <td
+                    key={colIndex}
+                    className="relative min-w-12 px-4 py-3 text-center font-mono border-l border-border"
+                  >
+                    <span>{value}</span>
+                    {groups.length > 0 && (
+                      <span className="absolute inset-1 rounded-md border-2 border-primary/70 pointer-events-none" />
+                    )}
+                    {groups.map((group, i) => (
+                      <span
+                        key={`${group.label}-${i}`}
+                        className="absolute bottom-0.5 right-1 text-[9px] leading-none text-primary font-sans"
+                      >
+                        {group.label}
+                      </span>
+                    ))}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {data.groups && data.groups.length > 0 && (
+        <div className="px-3 py-2 text-xs text-muted-fg bg-surface-2 border-t border-border">
+          Groups: {data.groups.map((group, index) => group.label ?? `G${index + 1}`).join(", ")}
+        </div>
+      )}
+      {data.caption && (
+        <figcaption className="px-3 py-2 text-xs text-muted-fg bg-surface-2 border-t border-border">
+          {data.caption}
+        </figcaption>
+      )}
+      <div className="sr-only">
+        {rowCount} rows by {colCount} columns.
+      </div>
+    </figure>
+  );
+}
+
+function renderRichText(content: RichText | undefined): React.ReactNode {
+  if (content === undefined) return null;
+  if (typeof content === "string") return withInlineMath(content);
+  return content.map((node, index) => renderInlineNode(node, index));
+}
+
+function renderInlineNode(node: InlineContent, index: number): React.ReactNode {
+  if (typeof node === "string") return <span key={index}>{withInlineMath(node)}</span>;
+
+  switch (node.type) {
+    case "text":
+      return <span key={index}>{withInlineMath(node.text)}</span>;
+    case "math":
+      return <MathInline key={index} expression={node.latex} />;
+    case "bold":
+      return <strong key={index}>{renderRichText(node.children)}</strong>;
+    case "italic":
+      return <em key={index}>{renderRichText(node.children)}</em>;
+    case "code":
+      return (
+        <code key={index} className="rounded bg-surface-2 px-1 py-0.5 font-mono text-[0.92em]">
+          {node.text}
+        </code>
+      );
+    case "highlight":
+      return (
+        <mark key={index} className="rounded bg-warning/20 px-1 text-foreground">
+          {renderRichText(node.children)}
+        </mark>
+      );
+    case "lesson-link":
+      const lesson = getLesson(node.lessonId);
+      return (
+        <Link
+          key={index}
+          href={
+            lesson
+              ? `/subjects/${lesson.subjectId}/chapters/${lesson.chapterId}/lessons/${lesson.id}/`
+              : `/search/?q=${encodeURIComponent(node.lessonId)}`
+          }
+          className="text-primary underline-offset-2 hover:underline"
+        >
+          {renderRichText(node.children)}
+        </Link>
+      );
+    case "external-link":
+      return (
+        <a
+          key={index}
+          href={node.href}
+          rel="noopener noreferrer"
+          target="_blank"
+          className="text-primary underline-offset-2 hover:underline"
+        >
+          {renderRichText(node.children)}
+        </a>
+      );
+  }
 }
 
 // Very small `$...$` inline-math splitter so authors can inline formulas in text.

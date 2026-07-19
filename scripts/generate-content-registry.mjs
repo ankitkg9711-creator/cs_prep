@@ -123,7 +123,7 @@ export const ${arrayName}: ${typeName}[] = [
 async function buildManifest(lessonCount, quizCount) {
   const body = `${HEADER}// Discovery metadata for tooling / debugging only.
 export const contentManifest = {
-  generatedAt: "${new Date().toISOString()}",
+  generatedBy: "scripts/generate-content-registry.mjs",
   lessonCount: ${lessonCount},
   quizCount: ${quizCount},
 } as const;

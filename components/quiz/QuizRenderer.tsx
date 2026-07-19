@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
-import type { Quiz } from "@/content/types";
+import type { InlineContent, Quiz, RichText } from "@/content/types";
 import { recordQuizAttempt } from "@/lib/progress";
 import { cn } from "@/lib/cn";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { MathInline } from "@/components/lesson/Math";
 
 export function QuizRenderer({ quiz }: { quiz: Quiz }) {
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -64,7 +65,7 @@ export function QuizRenderer({ quiz }: { quiz: Quiz }) {
           return (
             <li key={q.id} className="rounded-2xl border border-border bg-surface p-5">
               <div className="text-xs text-muted mb-1">Question {qi + 1}</div>
-              <div className="font-medium mb-3">{q.prompt}</div>
+              <div className="font-medium mb-3">{renderRichText(q.prompt)}</div>
               <ul className="space-y-2">
                 {q.choices.map((c, ci) => {
                   const isChosen = chosen === ci;
@@ -91,7 +92,7 @@ export function QuizRenderer({ quiz }: { quiz: Quiz }) {
                           onChange={() => setAnswers({ ...answers, [q.id]: ci })}
                           className="mt-0.5"
                         />
-                        <span className="flex-1">{c}</span>
+                        <span className="flex-1">{renderRichText(c)}</span>
                         {showResult && isCorrect && (
                           <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
                         )}
@@ -106,7 +107,7 @@ export function QuizRenderer({ quiz }: { quiz: Quiz }) {
               {submitted && (
                 <div className="mt-3 rounded-lg bg-surface-2 p-3 text-xs text-muted-fg">
                   <span className="font-semibold text-foreground">Explanation. </span>
-                  {q.explanation}
+                  {renderRichText(q.explanation)}
                 </div>
               )}
             </li>
@@ -148,4 +149,61 @@ export function QuizRenderer({ quiz }: { quiz: Quiz }) {
       </div>
     </div>
   );
+}
+
+function renderRichText(content: RichText): React.ReactNode {
+  if (typeof content === "string") return withInlineMath(content);
+  return content.map((node, index) => renderInlineNode(node, index));
+}
+
+function renderInlineNode(node: InlineContent, index: number): React.ReactNode {
+  if (typeof node === "string") return <span key={index}>{withInlineMath(node)}</span>;
+
+  switch (node.type) {
+    case "text":
+      return <span key={index}>{withInlineMath(node.text)}</span>;
+    case "math":
+      return <MathInline key={index} expression={node.latex} />;
+    case "bold":
+      return <strong key={index}>{renderRichText(node.children)}</strong>;
+    case "italic":
+      return <em key={index}>{renderRichText(node.children)}</em>;
+    case "code":
+      return (
+        <code key={index} className="rounded bg-surface-2 px-1 py-0.5 font-mono text-[0.92em]">
+          {node.text}
+        </code>
+      );
+    case "highlight":
+      return (
+        <mark key={index} className="rounded bg-warning/20 px-1 text-foreground">
+          {renderRichText(node.children)}
+        </mark>
+      );
+    case "lesson-link":
+      return <span key={index}>{renderRichText(node.children)}</span>;
+    case "external-link":
+      return (
+        <a
+          key={index}
+          href={node.href}
+          rel="noopener noreferrer"
+          target="_blank"
+          className="text-primary underline-offset-2 hover:underline"
+        >
+          {renderRichText(node.children)}
+        </a>
+      );
+  }
+}
+
+function withInlineMath(text: string): React.ReactNode {
+  if (!text.includes("$")) return text;
+  const parts = text.split(/(\$[^$]+\$)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
+      return <MathInline key={index} expression={part.slice(1, -1)} />;
+    }
+    return <span key={index}>{part}</span>;
+  });
 }

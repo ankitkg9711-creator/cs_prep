@@ -31,12 +31,11 @@ export const templateQuiz: Quiz = {
     },
     {
       id: "q2",
-      prompt: "Select all universal logic gates.",
-      choices: ["AND", "NAND", "NOR", "XOR"],
-      correctIndex: 1,                          // canonical single answer for back-compat
-      correctIndices: [1, 2],                   // real multi-select answer set
-      explanation: "NAND and NOR are functionally complete on their own.",
-      questionType: "multi-select",
+      prompt: "Which single gate is universal by itself?",
+      choices: ["AND", "NAND", "XOR", "OR"],
+      correctIndex: 1,
+      explanation: "NAND is functionally complete: every Boolean function can be built from NAND gates alone.",
+      questionType: "mcq",
       difficulty: "intermediate",
       marks: 2,
       negativeMarks: 0.5,

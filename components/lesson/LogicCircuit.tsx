@@ -41,6 +41,8 @@ function GateShape({ kind }: { kind: LogicGateNode["kind"] }) {
           {invertBubble}
         </g>
       );
+    case "BUFFER":
+      return <path d="M0 0 L 55 20 L 0 40 Z" fill={fill} stroke={stroke} strokeWidth="1.5" />;
   }
 }
 

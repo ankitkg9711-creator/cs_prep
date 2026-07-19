@@ -45,12 +45,32 @@ jobs:
             ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json') }}-
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
-      - name: Build with Next.js
+      - name: Generate content registries
+        run: npm run generate:content
+
+      - name: Validate content
+        run: npm run validate:content
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build static export
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.base.outputs.path }}
-        run: npx --no-install next build
+        run: npm run build
+
+      - name: Verify static export
+        env:
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.base.outputs.path }}
+        run: npm run verify:static-export
 
       - name: Ensure .nojekyll
         run: touch out/.nojekyll

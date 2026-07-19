@@ -32,6 +32,23 @@ export const templateLesson: Lesson = {
 
   blocks: [
     { type: "paragraph", text: "Intro paragraph. Inline math like $2^n$ is supported inside `$...$`." },
+    {
+      type: "paragraph",
+      text: [
+        "Use structured inline tokens for ",
+        { type: "bold", children: ["bold"] },
+        ", ",
+        { type: "italic", children: ["italic"] },
+        ", ",
+        { type: "code", text: "inline code" },
+        ", ",
+        { type: "highlight", children: ["highlighted text"] },
+        ", and ",
+        { type: "math", latex: "A \\cdot B" },
+        ".",
+      ],
+    },
+    { type: "highlight", title: "Important", text: "Use highlights for one must-remember fact." },
 
     { type: "heading", level: 2, text: "Definition" },
     { type: "definition", term: "Concept name", definition: "One-sentence definition using $LaTeX$ when needed." },

@@ -5,13 +5,15 @@
   "scripts": {
     "dev": "npm run generate:content && next dev -p 8080",
     "prebuild": "npm run generate:content && npm run validate:content",
-    "build": "next build && rm -rf dist && cp -r out dist",
-    "build:dev": "npm run generate:content && npm run validate:content && next build && rm -rf dist && cp -r out dist",
+    "build": "next build",
+    "build:dev": "npm run generate:content && npm run validate:content && next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "node scripts/lint-repository.mjs",
+    "test": "node scripts/test-content-workflow.mjs",
     "export": "next build",
     "generate:content": "node scripts/generate-content-registry.mjs",
     "validate:content": "node scripts/validate-content.mjs",
+    "verify:static-export": "node scripts/verify-static-export.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

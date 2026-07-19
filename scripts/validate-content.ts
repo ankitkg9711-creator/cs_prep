@@ -9,7 +9,7 @@ import { chapters } from "../content/chapters";
 import { topics } from "../content/topics";
 import { generatedLessons } from "../content/generated/lesson-registry";
 import { generatedQuizzes } from "../content/generated/quiz-registry";
-import type { Lesson, LessonBlock, Quiz, QuizQuestion } from "../content/types";
+import type { InlineContent, Lesson, LessonBlock, Quiz, QuizQuestion, RichText } from "../content/types";
 
 type Issue = { where: string; message: string };
 const issues: Issue[] = [];
@@ -62,71 +62,144 @@ function scanInlineMath(text: string, where: string) {
   }
 }
 
+function validateRichText(content: RichText | undefined, where: string) {
+  if (content === undefined) {
+    err(where, "missing text");
+    return;
+  }
+  if (typeof content === "string") {
+    if (!content.trim()) err(where, "empty text");
+    scanInlineMath(content, where);
+    return;
+  }
+  if (content.length === 0) {
+    err(where, "empty rich text");
+    return;
+  }
+  content.forEach((node, i) => validateInlineNode(node, `${where} inline#${i}`));
+}
+
+function validateInlineNode(node: InlineContent, where: string) {
+  if (typeof node === "string") {
+    scanInlineMath(node, where);
+    return;
+  }
+  switch (node.type) {
+    case "text":
+      scanInlineMath(node.text, where);
+      return;
+    case "math":
+      validateLatex(node.latex, where);
+      return;
+    case "bold":
+    case "italic":
+    case "highlight":
+      validateRichText(node.children, where);
+      return;
+    case "code":
+      if (!node.text) err(where, "inline code is empty");
+      return;
+    case "lesson-link":
+      if (!lessonIds.has(node.lessonId))
+        err(where, `lesson-link references unknown lesson \`${node.lessonId}\``);
+      validateRichText(node.children, where);
+      return;
+    case "external-link":
+      if (!/^https?:\/\//.test(node.href))
+        err(where, `external-link href must start with http:// or https://`);
+      validateRichText(node.children, where);
+      return;
+    default: {
+      const _exhaustive: never = node;
+      err(where, `unknown inline node type: ${(_exhaustive as { type: string }).type}`);
+    }
+  }
+}
+
 // ---------- Block validators ----------
 function validateBlock(block: LessonBlock, where: string) {
   switch (block.type) {
     case "paragraph":
-      if (!block.text.trim()) err(where, "empty paragraph");
-      scanInlineMath(block.text, where);
+      validateRichText(block.text, where);
       return;
     case "heading":
       if (!block.text.trim()) err(where, "empty heading");
       return;
     case "list":
       if (!block.items.length) err(where, "empty list");
-      block.items.forEach((it, i) => scanInlineMath(it, `${where} item#${i}`));
+      block.items.forEach((it, i) => validateRichText(it, `${where} item#${i}`));
       return;
     case "definition":
       if (!block.term || !block.definition) err(where, "definition missing term or body");
-      scanInlineMath(block.definition, where);
+      validateRichText(block.definition, where);
       return;
     case "callout":
-      if (!block.text.trim()) err(where, "empty callout");
-      scanInlineMath(block.text, where);
+      validateRichText(block.text, where);
+      return;
+    case "highlight":
+      validateRichText(block.text, where);
       return;
     case "keyPoints":
     case "summary":
       if (!block.points.length) err(where, `${block.type} block has no points`);
-      block.points.forEach((p, i) => scanInlineMath(p, `${where} point#${i}`));
+      block.points.forEach((p, i) => validateRichText(p, `${where} point#${i}`));
       return;
     case "steps":
       if (!block.steps.length) err(where, "steps block has no steps");
+      block.steps.forEach((step, i) => validateRichText(step.text, `${where} step#${i}`));
       return;
     case "comparison":
       if (block.rows.some((r) => r.length !== block.columns.length))
         err(where, "comparison row/column mismatch");
+      block.rows.forEach((row, ri) =>
+        row.forEach((cell, ci) => validateRichText(cell, `${where} r${ri}c${ci}`)),
+      );
       return;
     case "worked-example":
       if (!block.title || !block.problem) err(where, "worked-example missing title/problem");
-      scanInlineMath(block.problem, where);
-      if (block.finalAnswer) scanInlineMath(block.finalAnswer, `${where} finalAnswer`);
+      validateRichText(block.problem, `${where} problem`);
+      block.steps.forEach((step, i) => validateRichText(step.text, `${where} step#${i}`));
+      if (block.finalAnswer) validateRichText(block.finalAnswer, `${where} finalAnswer`);
       return;
     case "common-mistakes":
       if (!block.items.length) err(where, "common-mistakes has no items");
+      block.items.forEach((item, i) => {
+        validateRichText(item.mistake, `${where} item#${i} mistake`);
+        validateRichText(item.correction, `${where} item#${i} correction`);
+      });
       return;
     case "exam-pattern":
       if (!block.exam || !block.note) err(where, "exam-pattern missing exam/note");
+      validateRichText(block.note, where);
       return;
     case "practice-question": {
       if (!block.prompt) err(where, "practice-question missing prompt");
+      if ((block.questionType ?? "mcq") !== "mcq")
+        err(where, "practice-question supports only single-select mcq");
+      validateRichText(block.prompt, `${where} prompt`);
       const ids = new Set<string>();
       for (const o of block.options) {
         if (ids.has(o.id)) err(where, `duplicate option id \`${o.id}\``);
         ids.add(o.id);
+        validateRichText(o.text, `${where} option:${o.id}`);
       }
       const correct = Array.isArray(block.correctAnswer)
         ? block.correctAnswer
         : [block.correctAnswer];
       if (!correct.length) err(where, "practice-question has no correct answer");
+      if (correct.length !== 1) err(where, "practice-question must have exactly one correct answer");
       for (const c of correct) {
         if (!ids.has(c)) err(where, `correct answer \`${c}\` not among options`);
       }
-      if (block.questionType === "mcq" && correct.length !== 1)
-        err(where, "mcq must have exactly one correct answer");
+      if (block.explanation) validateRichText(block.explanation, `${where} explanation`);
       return;
     }
     case "flashcards":
       if (!block.cards.length) err(where, "flashcards block has no cards");
+      block.cards.forEach((card, i) => {
+        validateRichText(card.front, `${where} card#${i} front`);
+        validateRichText(card.back, `${where} card#${i} back`);
+      });
       return;
     case "code":
       if (!block.code.trim()) err(where, "empty code block");
@@ -139,12 +212,14 @@ function validateBlock(block: LessonBlock, where: string) {
     case "math-block":
     case "formula":
       validateLatex(block.latex, where);
+      if (block.type === "formula" && block.description)
+        validateRichText(block.description, `${where} description`);
       return;
     case "table":
       if (block.rows.some((r) => r.length !== block.headers.length))
         err(where, "table row/header length mismatch");
       block.rows.forEach((r, ri) =>
-        r.forEach((c, ci) => scanInlineMath(c, `${where} r${ri}c${ci}`)),
+        r.forEach((c, ci) => validateRichText(c, `${where} r${ri}c${ci}`)),
       );
       block.headers.forEach((h, i) => scanInlineMath(h, `${where} header#${i}`));
       return;
@@ -198,14 +273,31 @@ function validateBlock(block: LessonBlock, where: string) {
         err(where, "karnaugh-map columns are not rectangular");
       if (cols !== block.data.colLabels.length)
         err(where, "karnaugh-map column count mismatch");
+      block.data.groups?.forEach((group, gi) => {
+        if (!group.cells.length) err(where, `karnaugh-map group#${gi} has no cells`);
+        const seen = new Set<string>();
+        for (const cell of group.cells) {
+          const key = `${cell.row}:${cell.col}`;
+          if (seen.has(key)) err(where, `karnaugh-map group#${gi} repeats cell ${key}`);
+          seen.add(key);
+          if (cell.row < 0 || cell.row >= rows)
+            err(where, `karnaugh-map group#${gi} row ${cell.row} out of bounds`);
+          if (cell.col < 0 || cell.col >= cols)
+            err(where, `karnaugh-map group#${gi} col ${cell.col} out of bounds`);
+        }
+        if (group.cells.length > 0 && (group.cells.length & (group.cells.length - 1)) !== 0)
+          err(where, `karnaugh-map group#${gi} size must be a power of two`);
+      });
       return;
     }
     case "number-system-conversion":
       if (!block.input || !block.result) err(where, "number-system-conversion missing values");
+      block.steps.forEach((step, i) => validateRichText(step, `${where} step#${i}`));
       return;
     case "binary-arithmetic":
       if (!block.operands.length || !block.result)
         err(where, "binary-arithmetic missing operands or result");
+      block.steps?.forEach((step, i) => validateRichText(step, `${where} step#${i}`));
       return;
     default: {
       const _exhaustive: never = block;
@@ -275,27 +367,20 @@ for (const l of generatedLessons) {
 
 // ---------- Quiz validation ----------
 function validateQuestion(q: QuizQuestion, w: string) {
-  if (!q.prompt.trim()) err(w, "missing prompt");
+  validateRichText(q.prompt, `${w} prompt`);
   if (q.choices.length < 2) err(w, "quiz question needs at least 2 choices");
   const dupe = new Set<string>();
   q.choices.forEach((c, i) => {
-    if (dupe.has(c)) err(w, `duplicate choice text at #${i}`);
-    dupe.add(c);
+    const key = typeof c === "string" ? c : JSON.stringify(c);
+    if (dupe.has(key)) err(w, `duplicate choice text at #${i}`);
+    dupe.add(key);
+    validateRichText(c, `${w} choice#${i}`);
   });
   const type = q.questionType ?? "mcq";
-  if (type === "mcq" || type === "true-false") {
-    if (q.correctIndex < 0 || q.correctIndex >= q.choices.length)
-      err(w, `correctIndex ${q.correctIndex} out of range`);
-  }
-  if (type === "multi-select") {
-    if (!q.correctIndices || q.correctIndices.length === 0)
-      err(w, "multi-select requires correctIndices");
-    q.correctIndices?.forEach((idx) => {
-      if (idx < 0 || idx >= q.choices.length)
-        err(w, `correctIndices contains out-of-range ${idx}`);
-    });
-  }
-  if (!q.explanation.trim()) wrn(w, "quiz question missing explanation");
+  if (type !== "mcq") err(w, "only single-select mcq questions are supported");
+  if (q.correctIndex < 0 || q.correctIndex >= q.choices.length)
+    err(w, `correctIndex ${q.correctIndex} out of range`);
+  validateRichText(q.explanation, `${w} explanation`);
 }
 
 for (const q of generatedQuizzes) {

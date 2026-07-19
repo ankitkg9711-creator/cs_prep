@@ -2,7 +2,7 @@
 // Base path for GitHub Pages subpath deployment.
 // Override via NEXT_PUBLIC_BASE_PATH=/my-repo at build time.
 // Use "" (empty) for root-domain deployments or local dev without a subpath.
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "/dsssb-cs-learning";
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "/cs_prep";
 
 const nextConfig = {
   output: "export",
