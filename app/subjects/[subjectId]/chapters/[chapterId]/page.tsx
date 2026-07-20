@@ -1,14 +1,15 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowRight, BookOpen, ClipboardList } from "lucide-react";
+import { ArrowRight, BookOpen } from "lucide-react";
 import {
   getChapter,
   getChapterLessons,
+  getCurriculumItemHref,
+  getCurriculumItemsForChapter,
   getOrderedChapters,
   getSubject,
 } from "@/lib/curriculum";
-import { getQuizzesByChapter } from "@/content/quizzes";
 import { Badge } from "@/components/ui/Badge";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ComingSoon } from "@/components/ui/ComingSoon";
@@ -45,7 +46,7 @@ export default async function ChapterPage({
   if (!subject || !chapter) notFound();
 
   const lessons = getChapterLessons(subjectId, chapterId);
-  const quizzes = getQuizzesByChapter(subjectId, chapterId);
+  const items = getCurriculumItemsForChapter(subjectId, chapterId);
 
   return (
     <div>
@@ -76,60 +77,33 @@ export default async function ChapterPage({
         <div className="space-y-8">
           <section>
             <h2 className="font-display text-lg font-semibold mb-3 flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-primary" /> Lessons
+              <BookOpen className="w-4 h-4 text-primary" /> Curriculum
             </h2>
             <ol className="space-y-2">
-              {lessons.map((l, i) => (
-                <li key={l.id}>
+              {items.map((item) => (
+                <li key={`${item.type}-${item.id}`}>
                   <Link
-                    href={`/subjects/${subject.id}/chapters/${chapter.id}/lessons/${l.id}/`}
+                    href={getCurriculumItemHref(item)}
                     className="group flex items-center gap-3 rounded-xl border border-border bg-surface p-4 hover:border-primary/40 transition-all"
                   >
                     <span className="w-7 h-7 rounded-md bg-surface-2 text-muted-fg text-xs font-semibold flex items-center justify-center shrink-0">
-                      {i + 1}
+                      {item.type === "lesson" ? "L" : "Q"}
                     </span>
                     <span className="flex-1 min-w-0">
-                      <span className="block font-medium truncate">{l.title}</span>
+                      <span className="block font-medium truncate">{item.title}</span>
                       <span className="block text-xs text-muted-fg line-clamp-1">
-                        {l.summary}
+                        {item.type === "lesson" ? item.lesson.summary : item.quiz.description}
                       </span>
                     </span>
-                    <Badge variant="muted">{l.estimatedMinutes} min</Badge>
+                    <Badge variant={item.type === "lesson" ? "muted" : "primary"}>
+                      {item.type === "lesson" ? `${item.lesson.estimatedMinutes} min` : item.type === "topic-quiz" ? `Topic quiz · ${item.quiz.questions.length} Qs` : `Chapter quiz · ${item.quiz.questions.length} Qs`}
+                    </Badge>
                     <ArrowRight className="w-4 h-4 text-muted group-hover:text-primary" />
                   </Link>
                 </li>
               ))}
             </ol>
           </section>
-
-          {quizzes.length > 0 && (
-            <section>
-              <h2 className="font-display text-lg font-semibold mb-3 flex items-center gap-2">
-                <ClipboardList className="w-4 h-4 text-primary" /> Chapter quizzes
-              </h2>
-              <ul className="space-y-2">
-                {quizzes.map((q) => (
-                  <li key={q.id}>
-                    <Link
-                      href={`/subjects/${subject.id}/chapters/${chapter.id}/quizzes/${q.id}/`}
-                      className="group flex items-center gap-3 rounded-xl border border-border bg-surface p-4 hover:border-primary/40 transition-all"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <div className="font-medium">{q.title}</div>
-                        <div className="text-xs text-muted-fg line-clamp-1">
-                          {q.description}
-                        </div>
-                      </div>
-                      <Badge variant="primary">
-                        {q.questions.length} Qs
-                      </Badge>
-                      <ArrowRight className="w-4 h-4 text-muted group-hover:text-primary" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
       )}
     </div>

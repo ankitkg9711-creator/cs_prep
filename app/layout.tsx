@@ -5,13 +5,13 @@ import { ThemeScript } from "@/components/layout/ThemeScript";
 
 export const metadata: Metadata = {
   title: {
-    default: "DSSSB TGT Computer Science — Structured Prep",
-    template: "%s · DSSSB TGT CS",
+    default: "CS Prep — Structured Computer Science Preparation",
+    template: "%s · CS Prep",
   },
   description:
     "A premium, mobile-first learning platform for DSSSB TGT Computer Science: structured lessons, revision, quizzes, and progress tracking.",
-  applicationName: "DSSSB TGT CS",
-  authors: [{ name: "DSSSB TGT CS" }],
+  applicationName: "CS Prep",
+  authors: [{ name: "CS Prep" }],
   keywords: [
     "DSSSB",
     "TGT",
@@ -21,14 +21,14 @@ export const metadata: Metadata = {
     "lessons",
   ],
   openGraph: {
-    title: "DSSSB TGT Computer Science — Structured Prep",
+    title: "CS Prep — Structured Computer Science Preparation",
     description:
       "Structured lessons, revision, quizzes, and progress tracking for DSSSB TGT Computer Science.",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "DSSSB TGT Computer Science",
+    title: "CS Prep",
     description:
       "Structured lessons, revision, quizzes, and progress tracking for DSSSB TGT CS.",
   },

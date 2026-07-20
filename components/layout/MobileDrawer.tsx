@@ -219,7 +219,7 @@ function SubjectDrawer({
                                   : "text-muted-fg hover:text-foreground hover:bg-surface-2",
                               )}
                             >
-                              {item.type === "chapter-quiz" ? <ClipboardCheck className="w-3 h-3 shrink-0" /> : <FileText className="w-3 h-3 shrink-0" />}
+                              {item.type === "lesson" ? <FileText className="w-3 h-3 shrink-0" /> : <ClipboardCheck className="w-3 h-3 shrink-0" />}
                               <span className="truncate">{item.title}</span>
                             </Link>
                           </li>

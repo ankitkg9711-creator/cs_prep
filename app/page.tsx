@@ -31,7 +31,7 @@ export default function HomePage() {
         <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-accent/20 rounded-full blur-3xl" />
         <div className="relative max-w-3xl">
           <Badge variant="primary">
-            <Sparkles className="w-3 h-3" /> Structured DSSSB TGT CS prep
+            <Sparkles className="w-3 h-3" /> CS Prep · Structured exam preparation
           </Badge>
           <h1 className="mt-4 font-display text-3xl md:text-5xl font-semibold tracking-tight leading-[1.1]">
             The clearest way to prepare for{" "}

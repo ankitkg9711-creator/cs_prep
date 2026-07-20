@@ -121,7 +121,7 @@ export default async function LessonPage({
                 className="rounded-xl border border-border bg-surface p-4 hover:border-primary/40 transition-colors"
               >
                 <div className="flex items-center gap-1.5 text-xs text-muted mb-1">
-                  <ArrowLeft className="w-3 h-3" /> {prev.type === "chapter-quiz" ? "Previous chapter quiz" : "Previous lesson"}
+                  <ArrowLeft className="w-3 h-3" /> {prev.type === "chapter-quiz" ? "Previous chapter quiz" : prev.type === "topic-quiz" ? "Previous topic quiz" : "Previous lesson"}
                 </div>
                 <div className="font-medium">{prev.title}</div>
               </Link>
@@ -134,7 +134,7 @@ export default async function LessonPage({
                 className="rounded-xl border border-border bg-surface p-4 hover:border-primary/40 transition-colors sm:text-right"
               >
                 <div className="flex items-center gap-1.5 text-xs text-muted mb-1 sm:justify-end">
-                  {next.type === "chapter-quiz" ? "Chapter quiz" : next.chapterId !== lesson.chapterId ? "Next chapter" : "Next lesson"} <ArrowRight className="w-3 h-3" />
+                  {next.type === "chapter-quiz" ? "Chapter quiz" : next.type === "topic-quiz" ? "Topic quiz" : next.chapterId !== lesson.chapterId ? "Next chapter" : next.topicId !== lesson.topicId ? "Next topic" : "Next lesson"} <ArrowRight className="w-3 h-3" />
                 </div>
                 <div className="font-medium">{next.title}</div>
               </Link>

@@ -67,7 +67,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-fg">
-          <span>© {year} DSSSB TGT CS. An independent study platform.</span>
+          <span>© {year} CS Prep. An independent study platform.</span>
           <span className="flex items-center gap-1.5">
             <span className="inline-block w-1.5 h-1.5 rounded-full bg-success" />
             All systems operational

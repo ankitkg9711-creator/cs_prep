@@ -1,6 +1,6 @@
-# DSSSB TGT Computer Science Learning Platform
+# CS Prep
 
-A static, mobile-first learning platform for DSSSB TGT Computer Science exam prep.
+A static, mobile-first computer science learning platform, including preparation content for the DSSSB TGT Computer Science exam.
 Built with **Next.js 15 App Router**, **TypeScript**, and **Tailwind CSS**. Deploys to **GitHub Pages** as a static export.
 
 ## Local development

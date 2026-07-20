@@ -399,6 +399,11 @@ for (const q of generatedQuizzes) {
     const ck = `${q.subjectId}/${q.chapterId}`;
     if (!chapterIndex.has(ck)) err(w, `unknown chapter \`${q.chapterId}\``);
   }
+  if (q.topicId) {
+    if (!q.chapterId) err(w, "topic quiz requires chapterId");
+    else if (!topicIndex.has(`${q.subjectId}/${q.chapterId}/${q.topicId}`))
+      err(w, `unknown topic \`${q.topicId}\` in chapter \`${q.chapterId}\``);
+  }
   if (q.passPercentage < 0 || q.passPercentage > 100)
     err(w, `passPercentage must be 0–100 (got ${q.passPercentage})`);
   if (q.timeLimitSeconds !== undefined && q.timeLimitSeconds < 0)
@@ -411,6 +416,18 @@ for (const q of generatedQuizzes) {
     qIds.add(qq.id);
     validateQuestion(qq, `${w} q#${i}(${qq.id})`);
   });
+}
+
+// A topic has at most one final quiz, just as a chapter has at most one final quiz.
+{
+  const seen = new Map<string, Quiz>();
+  for (const q of generatedQuizzes) {
+    if (!q.chapterId || !q.topicId) continue;
+    const key = `${q.subjectId}/${q.chapterId}/${q.topicId}`;
+    const clash = seen.get(key);
+    if (clash) err(`quiz:${q.id}`, `topic quiz conflicts with \`${clash.id}\``);
+    seen.set(key, q);
+  }
 }
 
 // A chapter has at most one chapter quiz. This keeps the canonical position

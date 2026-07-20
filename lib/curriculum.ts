@@ -7,9 +7,10 @@ import type { Chapter, Lesson, Quiz, Subject, Topic } from "@/content/types";
 
 export type CurriculumItem =
   | { type: "lesson"; id: string; subjectId: string; chapterId: string; topicId?: string; title: string; lesson: Lesson }
+  | { type: "topic-quiz"; id: string; subjectId: string; chapterId: string; topicId: string; title: string; quiz: Quiz }
   | { type: "chapter-quiz"; id: string; subjectId: string; chapterId: string; title: string; quiz: Quiz };
 
-export interface CurriculumTopic { topic: Topic; lessons: Lesson[] }
+export interface CurriculumTopic { topic: Topic; lessons: Lesson[]; quiz: Quiz | null; items: CurriculumItem[] }
 export interface CurriculumChapter { chapter: Chapter; topics: CurriculumTopic[]; lessons: Lesson[]; quiz: Quiz | null; items: CurriculumItem[] }
 export interface CurriculumSubject { subject: Subject; chapters: CurriculumChapter[]; lessons: Lesson[]; items: CurriculumItem[] }
 export interface Curriculum { subjects: CurriculumSubject[]; chapters: CurriculumChapter[]; topics: CurriculumTopic[]; lessons: Lesson[]; quizzes: Quiz[]; items: CurriculumItem[] }
@@ -21,18 +22,24 @@ const byOrder = <T extends { order: number }>(items: T[]): T[] => [...items].sor
 
 export function buildCurriculum(sources: CurriculumSources): Curriculum {
   const publishedLessons = sources.lessons.filter(isPublished);
-  const publishedQuizzes = (sources.quizzes ?? []).filter((quiz) => !quiz.topicId && isPublished(quiz) && quiz.questions.length > 0);
+  const publishedQuizzes = (sources.quizzes ?? []).filter((quiz) => isPublished(quiz) && quiz.questions.length > 0);
   const curriculumSubjects = byOrder(sources.subjects).map((subject) => {
     const curriculumChapters = byOrder(sources.chapters.filter((chapter) => chapter.subjectId === subject.id)).map((chapter) => {
-      const curriculumTopics = byOrder(sources.topics.filter((topic) => topic.subjectId === subject.id && topic.chapterId === chapter.id)).map((topic) => ({
-        topic,
-        lessons: byOrder(publishedLessons.filter((lesson) => lesson.subjectId === subject.id && lesson.chapterId === chapter.id && lesson.topicId === topic.id)),
-      }));
+      const curriculumTopics = byOrder(sources.topics.filter((topic) => topic.subjectId === subject.id && topic.chapterId === chapter.id)).map((topic) => {
+        const lessons = byOrder(publishedLessons.filter((lesson) => lesson.subjectId === subject.id && lesson.chapterId === chapter.id && lesson.topicId === topic.id));
+        const quiz = publishedQuizzes.find((candidate) => candidate.subjectId === subject.id && candidate.chapterId === chapter.id && candidate.topicId === topic.id) ?? null;
+        const items: CurriculumItem[] = [
+          ...lessons.map((lesson): CurriculumItem => ({ type: "lesson", id: lesson.id, subjectId: lesson.subjectId, chapterId: lesson.chapterId, topicId: lesson.topicId, title: lesson.title, lesson })),
+          ...(quiz ? [{ type: "topic-quiz" as const, id: quiz.id, subjectId: quiz.subjectId, chapterId: chapter.id, topicId: topic.id, title: quiz.title, quiz }] : []),
+        ];
+        return { topic, lessons, quiz, items };
+      });
       const ungroupedLessons = byOrder(publishedLessons.filter((lesson) => lesson.subjectId === subject.id && lesson.chapterId === chapter.id && !lesson.topicId));
       const lessons = [...ungroupedLessons, ...curriculumTopics.flatMap((topic) => topic.lessons)];
-      const quiz = publishedQuizzes.find((candidate) => candidate.subjectId === subject.id && candidate.chapterId === chapter.id) ?? null;
+      const quiz = publishedQuizzes.find((candidate) => candidate.subjectId === subject.id && candidate.chapterId === chapter.id && !candidate.topicId) ?? null;
       const items: CurriculumItem[] = [
-        ...lessons.map((lesson): CurriculumItem => ({ type: "lesson", id: lesson.id, subjectId: lesson.subjectId, chapterId: lesson.chapterId, topicId: lesson.topicId, title: lesson.title, lesson })),
+        ...ungroupedLessons.map((lesson): CurriculumItem => ({ type: "lesson", id: lesson.id, subjectId: lesson.subjectId, chapterId: lesson.chapterId, title: lesson.title, lesson })),
+        ...curriculumTopics.flatMap((topic) => topic.items),
         ...(quiz ? [{ type: "chapter-quiz" as const, id: quiz.id, subjectId: quiz.subjectId, chapterId: chapter.id, title: quiz.title, quiz }] : []),
       ];
       return { chapter, topics: curriculumTopics, lessons, quiz, items };
@@ -44,7 +51,10 @@ export function buildCurriculum(sources: CurriculumSources): Curriculum {
     chapters: curriculumSubjects.flatMap((subject) => subject.chapters),
     topics: curriculumSubjects.flatMap((subject) => subject.chapters.flatMap((chapter) => chapter.topics)),
     lessons: curriculumSubjects.flatMap((subject) => subject.lessons),
-    quizzes: curriculumSubjects.flatMap((subject) => subject.chapters.flatMap((chapter) => chapter.quiz ? [chapter.quiz] : [])),
+    quizzes: curriculumSubjects.flatMap((subject) => subject.chapters.flatMap((chapter) => [
+      ...chapter.topics.flatMap((topic) => topic.quiz ? [topic.quiz] : []),
+      ...(chapter.quiz ? [chapter.quiz] : []),
+    ])),
     items: curriculumSubjects.flatMap((subject) => subject.items),
   };
 }
@@ -71,6 +81,7 @@ export const getChapterLessons = (subjectId: string, chapterId: string): Lesson[
 export const getCurriculumItemsForChapter = (subjectId: string, chapterId: string): CurriculumItem[] => chapterById.get(`${subjectId}/${chapterId}`)?.items ?? [];
 export const getChapterQuiz = (subjectId: string, chapterId: string): Quiz | null => chapterById.get(`${subjectId}/${chapterId}`)?.quiz ?? null;
 export const getTopicLessons = (subjectId: string, chapterId: string, topicId: string): Lesson[] => chapterById.get(`${subjectId}/${chapterId}`)?.topics.find((node) => node.topic.id === topicId)?.lessons ?? [];
+export const getTopicQuiz = (subjectId: string, chapterId: string, topicId: string): Quiz | null => chapterById.get(`${subjectId}/${chapterId}`)?.topics.find((node) => node.topic.id === topicId)?.quiz ?? null;
 
 export function getAdjacentItems(sequence: CurriculumItem[], item: Pick<CurriculumItem, "type" | "id">): { prev: CurriculumItem | null; next: CurriculumItem | null } {
   const index = sequence.findIndex((candidate) => candidate.type === item.type && candidate.id === item.id);
@@ -96,7 +107,16 @@ export function getBreadcrumb(item: CurriculumItem): CurriculumBreadcrumb[] | nu
   const subject = getSubject(item.subjectId);
   const chapter = getChapter(item.subjectId, item.chapterId);
   if (!subject || !chapter) return null;
-  return [{ label: "Subjects", href: "/subjects/" }, { label: subject.title, href: `/subjects/${subject.id}/` }, { label: chapter.title, href: `/subjects/${subject.id}/chapters/${chapter.id}/` }, { label: item.title }];
+  const topic = item.type === "topic-quiz"
+    ? chapterById.get(`${item.subjectId}/${item.chapterId}`)?.topics.find((node) => node.topic.id === item.topicId)?.topic
+    : undefined;
+  return [
+    { label: "Subjects", href: "/subjects/" },
+    { label: subject.title, href: `/subjects/${subject.id}/` },
+    { label: chapter.title, href: `/subjects/${subject.id}/chapters/${chapter.id}/` },
+    ...(topic ? [{ label: topic.title }] : []),
+    { label: item.title },
+  ];
 }
 export function getLessonBreadcrumb(lessonId: string): CurriculumBreadcrumb[] | null {
   const item = itemByKey.get(`lesson/${lessonId}`);

@@ -6,5 +6,5 @@
 export const contentManifest = {
   generatedBy: "scripts/generate-content-registry.mjs",
   lessonCount: 233,
-  quizCount: 23,
+  quizCount: 24,
 } as const;
