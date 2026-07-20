@@ -5,6 +5,6 @@
 // Discovery metadata for tooling / debugging only.
 export const contentManifest = {
   generatedBy: "scripts/generate-content-registry.mjs",
-  lessonCount: 233,
-  quizCount: 24,
+  lessonCount: 234,
+  quizCount: 25,
 } as const;

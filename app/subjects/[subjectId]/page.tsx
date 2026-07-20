@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowRight, Clock } from "lucide-react";
-import { getOrderedSubjects, getSubject, getSubjectChapters } from "@/lib/curriculum";
+import { getChapterLandingHref, getOrderedSubjects, getSubject, getSubjectChapters } from "@/lib/curriculum";
 import { getSubjectStats } from "@/lib/content-stats";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ComingSoon } from "@/components/ui/ComingSoon";
@@ -81,7 +81,7 @@ export default async function SubjectPage({
             {chapters.map((c, i) => (
               <li key={c.id}>
                 <Link
-                  href={`/subjects/${subject.id}/chapters/${c.id}/`}
+                  href={getChapterLandingHref(subject.id, c.id)}
                   className="group flex items-start gap-4 rounded-2xl border border-border bg-surface p-5 hover:border-primary/40 hover:shadow-soft transition-all"
                 >
                   <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-display font-semibold">

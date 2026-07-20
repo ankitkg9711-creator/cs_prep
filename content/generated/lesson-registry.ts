@@ -97,6 +97,7 @@ import { decimalToBinaryOctalAndHexadecimalLesson } from "../lessons/digital-ele
 import { digitalElectronicsFoundationsAdvantagesAndLimitationsOfDigitalSystemsLesson } from "../lessons/digital-electronics/digital-electronics-foundations-advantages-and-limitations-of-digital-systems";
 import { digitalElectronicsFoundationsAnalogAndDigitalSystemsLesson } from "../lessons/digital-electronics/digital-electronics-foundations-analog-and-digital-systems";
 import { digitalElectronicsFoundationsBasicDigitalIcTerminologyAndParametersLesson } from "../lessons/digital-electronics/digital-electronics-foundations-basic-digital-ic-terminology-and-parameters";
+import { digitalElectronicsFoundationsDigitalICTerminologyAndParametersLesson } from "../lessons/digital-electronics/digital-electronics-foundations-digital-ic-terminology-and-parameters";
 import { digitalElectronicsFoundationsDigitalSignalCharacteristicsLesson } from "../lessons/digital-electronics/digital-electronics-foundations-digital-signal-characteristics";
 import { digitalElectronicsFoundationsIntroductionToDigitalElectronicsLesson } from "../lessons/digital-electronics/digital-electronics-foundations-introduction-to-digital-electronics";
 import { digitalElectronicsFoundationsLogicLevelsLesson } from "../lessons/digital-electronics/digital-electronics-foundations-logic-levels";
@@ -332,6 +333,7 @@ export const generatedLessons: Lesson[] = [
   digitalElectronicsFoundationsAdvantagesAndLimitationsOfDigitalSystemsLesson,
   digitalElectronicsFoundationsAnalogAndDigitalSystemsLesson,
   digitalElectronicsFoundationsBasicDigitalIcTerminologyAndParametersLesson,
+  digitalElectronicsFoundationsDigitalICTerminologyAndParametersLesson,
   digitalElectronicsFoundationsDigitalSignalCharacteristicsLesson,
   digitalElectronicsFoundationsIntroductionToDigitalElectronicsLesson,
   digitalElectronicsFoundationsLogicLevelsLesson,

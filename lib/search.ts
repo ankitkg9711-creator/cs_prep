@@ -1,5 +1,6 @@
 import {
   getLessonHref,
+  getChapterLandingHref,
   getOrderedChapters,
   getOrderedLessons,
   getOrderedQuizzes,
@@ -36,7 +37,7 @@ const index: IndexedSearchResult[] = [
     id: `${c.subjectId}/${c.id}`,
     title: c.title,
     description: c.description,
-    href: `/subjects/${c.subjectId}/chapters/${c.id}/`,
+    href: getChapterLandingHref(c.subjectId, c.id),
     subjectId: c.subjectId,
     curriculumOrder,
   })),

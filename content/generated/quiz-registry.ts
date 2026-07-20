@@ -12,6 +12,7 @@ import { combinationalCircuitsQuiz } from "../quizzes/digital-electronics/combin
 import { countersQuiz } from "../quizzes/digital-electronics/counters-quiz";
 import { dataConvertersQuiz } from "../quizzes/digital-electronics/data-converters-quiz";
 import { digitalElectronicsFoundationsAnalogAndDigitalSystemsQuiz } from "../quizzes/digital-electronics/digital-electronics-foundations-analog-and-digital-systems-quiz";
+import { digitalElectronicsFoundationsDigitalICTerminologyAndParametersQuiz } from "../quizzes/digital-electronics/digital-electronics-foundations-digital-ic-terminology-and-parameters-quiz";
 import { digitalElectronicsFoundationsDigitalSignalCharacteristicsQuiz } from "../quizzes/digital-electronics/digital-electronics-foundations-digital-signal-characteristics-quiz";
 import { digitalElectronicsFoundationsLogicLevelsQuiz } from "../quizzes/digital-electronics/digital-electronics-foundations-logic-levels-quiz";
 import { digitalElectronicsFoundationsPositiveAndNegativeLogicQuiz } from "../quizzes/digital-electronics/digital-electronics-foundations-positive-and-negative-logic-quiz";
@@ -38,6 +39,7 @@ export const generatedQuizzes: Quiz[] = [
   countersQuiz,
   dataConvertersQuiz,
   digitalElectronicsFoundationsAnalogAndDigitalSystemsQuiz,
+  digitalElectronicsFoundationsDigitalICTerminologyAndParametersQuiz,
   digitalElectronicsFoundationsDigitalSignalCharacteristicsQuiz,
   digitalElectronicsFoundationsLogicLevelsQuiz,
   digitalElectronicsFoundationsPositiveAndNegativeLogicQuiz,

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { subjectCategories } from "@/content/subject-categories";
-import { getCurriculumItemHref, getCurriculumItemsForChapter, getSubject, getSubjectChapters } from "@/lib/curriculum";
+import { getChapterLandingHref, getCurriculumItemHref, getCurriculumItemsForChapter, getSubject, getSubjectChapters } from "@/lib/curriculum";
 import { getSubjectStats } from "@/lib/content-stats";
 import { cn } from "@/lib/cn";
 import {
@@ -188,13 +188,15 @@ function SubjectSidebar({
         ) : (
           <ul className="space-y-1">
             {chapters.map((c, idx) => {
-              const chapterHref = `/subjects/${subjectId}/chapters/${c.id}/`;
-              const isActiveChapter = pathname.startsWith(chapterHref);
+              const chapterBaseHref = `/subjects/${subjectId}/chapters/${c.id}/`;
+              const chapterHref = getChapterLandingHref(subjectId, c.id);
+              const isActiveChapter = pathname.startsWith(chapterBaseHref);
               const items = getCurriculumItemsForChapter(subjectId, c.id);
               return (
                 <li key={c.id}>
                   <Link
                     href={chapterHref}
+                    title={c.title}
                     className={cn(
                       "flex items-start gap-2 px-3 py-1.5 rounded-md text-sm transition-colors",
                       isActiveChapter
@@ -216,6 +218,7 @@ function SubjectSidebar({
                           <li key={`${item.type}-${item.id}`}>
                             <Link
                               href={itemHref}
+                              title={item.title}
                               className={cn(
                                 "flex items-center gap-2 px-2 py-1 rounded-md text-[13px] transition-colors",
                                 isActiveItem

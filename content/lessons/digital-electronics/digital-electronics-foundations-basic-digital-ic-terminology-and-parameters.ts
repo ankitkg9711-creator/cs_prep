@@ -9,7 +9,7 @@ export const digitalElectronicsFoundationsBasicDigitalIcTerminologyAndParameters
   summary: "Planned lesson covering basic digital ic terminology and parameters.",
   difficulty: "beginner",
   estimatedMinutes: 20,
-  order: 8,
+  order: 9,
   tags: ["digital-electronics", "foundations", "memory"],
   visibility: "draft",
   learningObjectives: [],

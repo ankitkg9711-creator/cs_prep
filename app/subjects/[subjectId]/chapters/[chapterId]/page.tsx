@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { ArrowRight, BookOpen } from "lucide-react";
 import {
   getChapter,
-  getChapterLessons,
   getCurriculumItemHref,
   getCurriculumItemsForChapter,
   getOrderedChapters,
@@ -45,7 +44,6 @@ export default async function ChapterPage({
   const chapter = getChapter(subjectId, chapterId);
   if (!subject || !chapter) notFound();
 
-  const lessons = getChapterLessons(subjectId, chapterId);
   const items = getCurriculumItemsForChapter(subjectId, chapterId);
 
   return (
@@ -67,7 +65,7 @@ export default async function ChapterPage({
         <p className="mt-2 text-muted-fg max-w-2xl">{chapter.description}</p>
       </header>
 
-      {chapter.status === "coming-soon" || lessons.length === 0 ? (
+      {items.length === 0 ? (
         <ComingSoon
           backHref={`/subjects/${subject.id}/`}
           backLabel={`Back to ${subject.shortTitle ?? subject.title}`}

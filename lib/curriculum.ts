@@ -102,6 +102,12 @@ export const getPreviousLesson = (lessonId: string): Lesson | null => getAdjacen
 export const getNextLesson = (lessonId: string): Lesson | null => getAdjacentLessons(lessonId).next;
 export const getLessonHref = (lesson: Lesson): string => `/subjects/${lesson.subjectId}/chapters/${lesson.chapterId}/lessons/${lesson.id}/`;
 export const getCurriculumItemHref = (item: CurriculumItem): string => item.type === "lesson" ? getLessonHref(item.lesson) : `/subjects/${item.subjectId}/chapters/${item.chapterId}/quizzes/${item.id}/`;
+export function getChapterLandingHref(subjectId: string, chapterId: string): string {
+  const firstItem = getCurriculumItemsForChapter(subjectId, chapterId)[0];
+  return firstItem
+    ? getCurriculumItemHref(firstItem)
+    : `/subjects/${subjectId}/chapters/${chapterId}/`;
+}
 
 export function getBreadcrumb(item: CurriculumItem): CurriculumBreadcrumb[] | null {
   const subject = getSubject(item.subjectId);

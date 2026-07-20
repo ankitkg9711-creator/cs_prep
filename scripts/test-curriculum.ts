@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildCurriculum, getAdjacentItems, getCurriculumItemHref } from "../lib/curriculum";
+import { buildCurriculum, getAdjacentItems, getChapterLandingHref, getCurriculumItemHref } from "../lib/curriculum";
 import type { Chapter, Lesson, Quiz, Subject, Topic } from "../content/types";
 
 const subjects: Subject[] = [{ id: "s", title: "Subject", description: "", icon: "", color: "", order: 1, status: "Active", categoryId: "c" }];
@@ -41,5 +41,9 @@ assert.equal(graph.chapters[1].items.some((item) => item.type === "chapter-quiz"
 assert.equal(getCurriculumItemHref(graph.items[0]), "/subjects/s/chapters/c1/lessons/l1/");
 assert.equal(getCurriculumItemHref(quizItem), "/subjects/s/chapters/c1/quizzes/c1-quiz/");
 assert.equal(getCurriculumItemHref(topicQuizItem), "/subjects/s/chapters/c1/quizzes/t1-quiz/");
+assert.equal(
+  getChapterLandingHref("digital-electronics", "digital-electronics-foundations"),
+  "/subjects/digital-electronics/chapters/digital-electronics-foundations/lessons/digital-electronics-foundations-analog-and-digital-systems/",
+);
 
 console.log("curriculum ordering tests OK");

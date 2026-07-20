@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import {
   getChapterLessons,
+  getChapterLandingHref,
+  getCurriculumItemsForChapter,
   getOrderedSubjects,
   getSubjectChapters,
 } from "@/lib/curriculum";
@@ -55,7 +57,8 @@ export default function SyllabusPage() {
                 <ol className="grid sm:grid-cols-2 gap-2">
                   {chapters.map((c, i) => {
                     const lessons = getChapterLessons(s.id, c.id);
-                    const disabled = c.status === "coming-soon";
+                    const items = getCurriculumItemsForChapter(s.id, c.id);
+                    const disabled = items.length === 0;
                     const inner = (
                       <div className="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 h-full">
                         <div className="w-7 h-7 shrink-0 rounded-md bg-surface-2 text-xs font-semibold flex items-center justify-center">
@@ -83,7 +86,7 @@ export default function SyllabusPage() {
                           <div className="opacity-70 cursor-not-allowed">{inner}</div>
                         ) : (
                           <Link
-                            href={`/subjects/${s.id}/chapters/${c.id}/`}
+                            href={getChapterLandingHref(s.id, c.id)}
                             className="block hover:opacity-95"
                           >
                             {inner}
