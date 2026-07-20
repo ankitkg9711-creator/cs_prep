@@ -272,9 +272,6 @@ export interface Lesson {
   relatedLessonRefs?: ContentReference[];
 
   // Optional explicit navigation overrides — normally derived automatically.
-  prevLessonId?: string;
-  nextLessonId?: string;
-
   visibility?: Visibility; // defaults to "published"
   metadata?: LessonMetadata;
 }
@@ -312,6 +309,8 @@ export interface Quiz {
   topicId?: string;
   title: string;
   description: string;
+  difficulty?: Difficulty;
+  tags?: string[];
   passPercentage: number; // 0–100
   timeLimitSeconds?: number;
   shuffleQuestions?: boolean;

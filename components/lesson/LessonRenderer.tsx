@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Bookmark, BookmarkCheck, CheckCircle2, Copy } from "lucide-react";
 import type { InlineContent, Lesson, LessonBlock, RichText } from "@/content/types";
-import { getLesson } from "@/content/lessons";
+import { getLesson } from "@/lib/curriculum";
 import { markLessonComplete, readProgress, toggleBookmark } from "@/lib/progress";
 import { cn } from "@/lib/cn";
 import { MathBlock, MathInline } from "./Math";

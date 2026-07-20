@@ -6,9 +6,14 @@ import { RotateCcw, Trash2 } from "lucide-react";
 import { useProgress } from "@/hooks/useProgress";
 import { useHydrated } from "@/hooks/useHydrated";
 import { resetAllProgress, bestQuizScore } from "@/lib/progress";
-import { lessons } from "@/content/lessons";
 import { quizzes } from "@/content/quizzes";
-import { subjects } from "@/content/subjects";
+import {
+  getLesson,
+  getLessonHref,
+  getOrderedLessons,
+  getOrderedSubjects,
+  getSubjectLessons,
+} from "@/lib/curriculum";
 import { getSubjectStats } from "@/lib/content-stats";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -21,12 +26,12 @@ export default function DashboardPage() {
   const { state } = useProgress();
 
   const completed = Object.keys(state.lessons).length;
-  const total = lessons.length;
+  const total = getOrderedLessons().length;
   const overall = total ? completed / total : 0;
 
   const perSubject = useMemo(() => {
-    return subjects.map((s) => {
-      const subjLessons = lessons.filter((l) => l.subjectId === s.id);
+    return getOrderedSubjects().map((s) => {
+      const subjLessons = getSubjectLessons(s.id);
       const done = subjLessons.filter((l) => state.lessons[l.id]).length;
       const stats = getSubjectStats(s.id);
       return {
@@ -45,7 +50,7 @@ export default function DashboardPage() {
       .slice(0, 5);
   }, [state.quizzes]);
 
-  const lastLesson = state.lastVisited && lessons.find((l) => l.id === state.lastVisited?.lessonId);
+  const lastLesson = state.lastVisited ? getLesson(state.lastVisited.lessonId) : undefined;
 
   return (
     <div suppressHydrationWarning>
@@ -95,7 +100,7 @@ export default function DashboardPage() {
                   <div className="font-medium truncate">{lastLesson.title}</div>
                 </div>
                 <Link
-                  href={`/subjects/${lastLesson.subjectId}/chapters/${lastLesson.chapterId}/lessons/${lastLesson.id}/`}
+                  href={getLessonHref(lastLesson)}
                   className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-fg hover:opacity-90 shrink-0"
                 >
                   <RotateCcw className="w-3 h-3" /> Resume

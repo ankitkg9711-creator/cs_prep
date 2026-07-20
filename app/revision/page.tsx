@@ -4,8 +4,12 @@ import Link from "next/link";
 import { Bookmark } from "lucide-react";
 import { useProgress } from "@/hooks/useProgress";
 import { useHydrated } from "@/hooks/useHydrated";
-import { lessons } from "@/content/lessons";
-import { subjects } from "@/content/subjects";
+import type { Lesson } from "@/content/types";
+import {
+  getLessonHref,
+  getOrderedLessons,
+  getSubject,
+} from "@/lib/curriculum";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { EmptyState } from "@/components/ui/EmptyState";
 
@@ -13,8 +17,9 @@ export default function RevisionPage() {
   const hydrated = useHydrated();
   const { state } = useProgress();
 
-  const bookmarked = lessons.filter((l) => state.bookmarks.includes(l.id));
-  const completed = lessons.filter((l) => state.lessons[l.id]);
+  const orderedLessons = getOrderedLessons();
+  const bookmarked = orderedLessons.filter((l) => state.bookmarks.includes(l.id));
+  const completed = orderedLessons.filter((l) => state.lessons[l.id]);
 
   return (
     <div suppressHydrationWarning>
@@ -76,15 +81,15 @@ export default function RevisionPage() {
   );
 }
 
-function LessonList({ list }: { list: typeof lessons }) {
+function LessonList({ list }: { list: Lesson[] }) {
   return (
     <ul className="space-y-2">
       {list.map((l) => {
-        const subject = subjects.find((s) => s.id === l.subjectId);
+        const subject = getSubject(l.subjectId);
         return (
           <li key={l.id}>
             <Link
-              href={`/subjects/${l.subjectId}/chapters/${l.chapterId}/lessons/${l.id}/`}
+              href={getLessonHref(l)}
               className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 hover:border-primary/40"
             >
               <div className="min-w-0">

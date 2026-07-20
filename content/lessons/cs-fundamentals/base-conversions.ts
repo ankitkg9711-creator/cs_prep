@@ -17,8 +17,6 @@ export const baseConversionsLesson: Lesson = {
     "Use the division-remainder method for decimal → other bases.",
     "Group binary digits to switch quickly between binary/octal/hex.",
   ],
-  prevLessonId: "number-systems-intro",
-  nextLessonId: "boolean-basics-intro",
   blocks: [
     { type: "heading", level: 2, text: "Decimal → Binary (Repeated Division)" },
     {

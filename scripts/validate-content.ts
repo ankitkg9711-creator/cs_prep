@@ -18,12 +18,32 @@ const warn: Issue[] = [];
 const err = (where: string, message: string) => issues.push({ where, message });
 const wrn = (where: string, message: string) => warn.push({ where, message });
 
+function validateSiblingOrders<T extends { id: string; order: number }>(
+  records: T[],
+  group: (record: T) => string,
+  kind: string,
+) {
+  const seen = new Map<string, T>();
+  for (const record of records) {
+    if (!Number.isInteger(record.order) || record.order < 0)
+      err(`${kind}:${record.id}`, `order must be a non-negative integer (got ${record.order})`);
+    const key = `${group(record)}/${record.order}`;
+    const clash = seen.get(key);
+    if (clash) err(`${kind}:${record.id}`, `duplicate sibling order ${record.order} shared with \`${clash.id}\``);
+    seen.set(key, record);
+  }
+}
+
 // ---------- Taxonomy indexes ----------
 const subjectIds = new Set(subjects.map((s) => s.id));
 const chapterIndex = new Map<string, (typeof chapters)[number]>();
 for (const c of chapters) chapterIndex.set(`${c.subjectId}/${c.id}`, c);
 const topicIndex = new Map<string, (typeof topics)[number]>();
 for (const t of topics) topicIndex.set(`${t.subjectId}/${t.chapterId}/${t.id}`, t);
+
+validateSiblingOrders(subjects, () => "root", "subject");
+validateSiblingOrders(chapters, (chapter) => chapter.subjectId, "chapter");
+validateSiblingOrders(topics, (topic) => `${topic.subjectId}/${topic.chapterId}`, "topic");
 
 // ---------- Duplicates ----------
 const lessonIds = new Set<string>();
@@ -348,22 +368,10 @@ for (const l of generatedLessons) {
     if (!lessonIds.has(r.id))
       err(w, `relatedLessonRefs[${i}] lesson \`${r.id}\` not found`);
   });
-  if (l.prevLessonId && !lessonIds.has(l.prevLessonId))
-    err(w, `prevLessonId \`${l.prevLessonId}\` not found`);
-  if (l.nextLessonId && !lessonIds.has(l.nextLessonId))
-    err(w, `nextLessonId \`${l.nextLessonId}\` not found`);
 }
 
-// Duplicate ordering within (subject, chapter)
-{
-  const seen = new Map<string, Lesson>();
-  for (const l of generatedLessons) {
-    const key = `${l.subjectId}/${l.chapterId}/${l.order}`;
-    const clash = seen.get(key);
-    if (clash) err(`lesson:${l.id}`, `duplicate order ${l.order} shared with \`${clash.id}\``);
-    seen.set(key, l);
-  }
-}
+// Lesson order is chapter-wide (not global and not topic-local).
+validateSiblingOrders(generatedLessons, (lesson) => `${lesson.subjectId}/${lesson.chapterId}`, "lesson");
 
 // ---------- Quiz validation ----------
 function validateQuestion(q: QuizQuestion, w: string) {
@@ -385,6 +393,7 @@ function validateQuestion(q: QuizQuestion, w: string) {
 
 for (const q of generatedQuizzes) {
   const w = `quiz:${q.id}`;
+  const visibility = q.visibility ?? "published";
   if (!subjectIds.has(q.subjectId)) err(w, `unknown subjectId \`${q.subjectId}\``);
   if (q.chapterId) {
     const ck = `${q.subjectId}/${q.chapterId}`;
@@ -394,13 +403,27 @@ for (const q of generatedQuizzes) {
     err(w, `passPercentage must be 0–100 (got ${q.passPercentage})`);
   if (q.timeLimitSeconds !== undefined && q.timeLimitSeconds < 0)
     err(w, "timeLimitSeconds cannot be negative");
-  if (q.questions.length === 0) err(w, "quiz has no questions");
+  if (q.questions.length === 0 && visibility === "published")
+    err(w, "published quiz has no questions");
   const qIds = new Set<string>();
   q.questions.forEach((qq, i) => {
     if (qIds.has(qq.id)) err(w, `duplicate question id \`${qq.id}\``);
     qIds.add(qq.id);
     validateQuestion(qq, `${w} q#${i}(${qq.id})`);
   });
+}
+
+// A chapter has at most one chapter quiz. This keeps the canonical position
+// after the final lesson unambiguous.
+{
+  const seen = new Map<string, Quiz>();
+  for (const q of generatedQuizzes) {
+    if (!q.chapterId || q.topicId) continue;
+    const key = `${q.subjectId}/${q.chapterId}`;
+    const clash = seen.get(key);
+    if (clash) err(`quiz:${q.id}`, `chapter quiz conflicts with \`${clash.id}\``);
+    seen.set(key, q);
+  }
 }
 
 // ---------- Report ----------

@@ -45,6 +45,7 @@ for (const file of generatedFiles) {
 }
 
 run(process.execPath, ["scripts/validate-content.mjs"]);
+run(process.execPath, ["--import", "tsx", "scripts/test-curriculum.ts"]);
 
 const lessonRegistry = afterSecond["content/generated/lesson-registry.ts"];
 const quizRegistry = afterSecond["content/generated/quiz-registry.ts"];

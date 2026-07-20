@@ -2,9 +2,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowRight, BookOpen, ClipboardList } from "lucide-react";
-import { subjects, getSubject } from "@/content/subjects";
-import { chapters, getChapter } from "@/content/chapters";
-import { getLessonsByChapter } from "@/content/lessons";
+import {
+  getChapter,
+  getChapterLessons,
+  getOrderedChapters,
+  getSubject,
+} from "@/lib/curriculum";
 import { getQuizzesByChapter } from "@/content/quizzes";
 import { Badge } from "@/components/ui/Badge";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -16,7 +19,7 @@ interface Params {
 }
 
 export function generateStaticParams(): Params[] {
-  return chapters.map((c) => ({ subjectId: c.subjectId, chapterId: c.id }));
+  return getOrderedChapters().map((c) => ({ subjectId: c.subjectId, chapterId: c.id }));
 }
 
 export async function generateMetadata({
@@ -37,11 +40,11 @@ export default async function ChapterPage({
   params: Promise<Params>;
 }) {
   const { subjectId, chapterId } = await params;
-  const subject = subjects.find((s) => s.id === subjectId);
+  const subject = getSubject(subjectId);
   const chapter = getChapter(subjectId, chapterId);
   if (!subject || !chapter) notFound();
 
-  const lessons = getLessonsByChapter(subjectId, chapterId);
+  const lessons = getChapterLessons(subjectId, chapterId);
   const quizzes = getQuizzesByChapter(subjectId, chapterId);
 
   return (

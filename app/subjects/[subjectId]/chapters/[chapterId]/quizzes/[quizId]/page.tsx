@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { quizzes, getQuiz } from "@/content/quizzes";
-import { getChapter } from "@/content/chapters";
-import { getSubject } from "@/content/subjects";
+import { getAdjacentCurriculumItems, getBreadcrumb, getChapter, getCurriculumItemHref, getSubject } from "@/lib/curriculum";
 import { QuizRenderer } from "@/components/quiz/QuizRenderer";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 
@@ -42,22 +43,26 @@ export default async function QuizPage({
   const quiz = getQuiz(quizId);
   const subject = getSubject(subjectId);
   const chapter = getChapter(subjectId, chapterId);
-  if (!quiz || !subject || !chapter) notFound();
+  if (!quiz || !subject || !chapter || quiz.subjectId !== subjectId || quiz.chapterId !== chapterId) notFound();
+  const currentItem = { type: "chapter-quiz" as const, id: quiz.id, subjectId: quiz.subjectId };
+  const { prev, next } = getAdjacentCurriculumItems(currentItem);
+  const breadcrumb = getBreadcrumb({ ...currentItem, chapterId, title: quiz.title, quiz });
+  if (!breadcrumb) notFound();
 
   return (
     <div>
-      <Breadcrumbs
-        items={[
-          { label: "Subjects", href: "/subjects/" },
-          { label: subject.title, href: `/subjects/${subject.id}/` },
-          {
-            label: chapter.title,
-            href: `/subjects/${subject.id}/chapters/${chapter.id}/`,
-          },
-          { label: quiz.title },
-        ]}
-      />
+      <Breadcrumbs items={breadcrumb} />
       <QuizRenderer quiz={quiz} />
+      <nav aria-label="Curriculum navigation" className="mt-10 grid sm:grid-cols-2 gap-3">
+        {prev ? <Link href={getCurriculumItemHref(prev)} className="rounded-xl border border-border bg-surface p-4 hover:border-primary/40 transition-colors">
+          <div className="flex items-center gap-1.5 text-xs text-muted mb-1"><ArrowLeft className="w-3 h-3" /> Previous lesson</div>
+          <div className="font-medium">{prev.title}</div>
+        </Link> : <div />}
+        {next && <Link href={getCurriculumItemHref(next)} className="rounded-xl border border-border bg-surface p-4 hover:border-primary/40 transition-colors sm:text-right">
+          <div className="flex items-center gap-1.5 text-xs text-muted mb-1 sm:justify-end">{next.chapterId !== chapterId ? "Next chapter" : "Next lesson"} <ArrowRight className="w-3 h-3" /></div>
+          <div className="font-medium">{next.title}</div>
+        </Link>}
+      </nav>
     </div>
   );
 }

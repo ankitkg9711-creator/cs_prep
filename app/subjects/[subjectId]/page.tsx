@@ -2,8 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowRight, Clock } from "lucide-react";
-import { subjects, getSubject } from "@/content/subjects";
-import { getChaptersBySubject } from "@/content/chapters";
+import { getOrderedSubjects, getSubject, getSubjectChapters } from "@/lib/curriculum";
 import { getSubjectStats } from "@/lib/content-stats";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ComingSoon } from "@/components/ui/ComingSoon";
@@ -13,7 +12,7 @@ interface Params {
 }
 
 export function generateStaticParams(): Params[] {
-  return subjects.map((s) => ({ subjectId: s.id }));
+  return getOrderedSubjects().map((s) => ({ subjectId: s.id }));
 }
 
 export async function generateMetadata({
@@ -38,7 +37,7 @@ export default async function SubjectPage({
   const { subjectId } = await params;
   const subject = getSubject(subjectId);
   if (!subject) notFound();
-  const chapters = getChaptersBySubject(subjectId);
+  const chapters = getSubjectChapters(subjectId);
   const lessonCount = getSubjectStats(subjectId).publishedLessonCount;
 
   return (

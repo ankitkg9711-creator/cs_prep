@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ListTree } from "lucide-react";
 import type { Lesson } from "@/content/types";
+import type { CurriculumItem } from "@/lib/curriculum";
+import { getCurriculumItemHref } from "@/lib/curriculum";
 import { useLessonHeadings } from "./LessonRenderer";
 
 export function LessonRightRail({
@@ -11,8 +13,8 @@ export function LessonRightRail({
   next,
 }: {
   lesson: Lesson;
-  prev?: Lesson;
-  next?: Lesson;
+  prev?: CurriculumItem;
+  next?: CurriculumItem;
 }) {
   const headings = useLessonHeadings(lesson);
 
@@ -50,7 +52,7 @@ export function LessonRightRail({
           </div>
           {prev && (
             <Link
-              href={`/subjects/${prev.subjectId}/chapters/${prev.chapterId}/lessons/${prev.id}/`}
+              href={getCurriculumItemHref(prev)}
               className="flex items-center gap-2 text-xs text-muted-fg hover:text-foreground"
             >
               <ArrowLeft className="w-3 h-3 shrink-0" />
@@ -59,7 +61,7 @@ export function LessonRightRail({
           )}
           {next && (
             <Link
-              href={`/subjects/${next.subjectId}/chapters/${next.chapterId}/lessons/${next.id}/`}
+              href={getCurriculumItemHref(next)}
               className="flex items-center gap-2 text-xs text-muted-fg hover:text-foreground"
             >
               <span className="truncate">{next.title}</span>

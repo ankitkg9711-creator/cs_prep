@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { subjects } from "@/content/subjects";
-import { getChaptersBySubject } from "@/content/chapters";
-import { getLessonsByChapter } from "@/content/lessons";
+import {
+  getChapterLessons,
+  getOrderedSubjects,
+  getSubjectChapters,
+} from "@/lib/curriculum";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Badge } from "@/components/ui/Badge";
 
@@ -27,8 +29,8 @@ export default function SyllabusPage() {
       </header>
 
       <div className="space-y-8">
-        {subjects.map((s) => {
-          const chapters = getChaptersBySubject(s.id);
+        {getOrderedSubjects().map((s) => {
+          const chapters = getSubjectChapters(s.id);
           return (
             <section key={s.id}>
               <div className="flex items-center justify-between gap-3 mb-3">
@@ -52,7 +54,7 @@ export default function SyllabusPage() {
               ) : (
                 <ol className="grid sm:grid-cols-2 gap-2">
                   {chapters.map((c, i) => {
-                    const lessons = getLessonsByChapter(s.id, c.id);
+                    const lessons = getChapterLessons(s.id, c.id);
                     const disabled = c.status === "coming-soon";
                     const inner = (
                       <div className="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 h-full">

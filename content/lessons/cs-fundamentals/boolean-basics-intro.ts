@@ -4,7 +4,7 @@ export const booleanBasicsLesson: Lesson = {
   id: "boolean-basics-intro",
   subjectId: "digital-electronics",
   chapterId: "boolean-algebra",
-  topicId: "boolean-basics",
+  topicId: "boolean-algebra-boolean-variables-and-functions",
   title: "Boolean Algebra & Logic Gates",
   summary:
     "Boolean variables, operations, truth tables, universal gates, De Morgan's laws, and the identities you need to simplify any Boolean expression on the DSSSB TGT CS paper.",
@@ -12,7 +12,6 @@ export const booleanBasicsLesson: Lesson = {
   estimatedMinutes: 22,
   tags: ["boolean", "logic-gates", "truth-table", "de-morgan"],
   order: 1,
-  prevLessonId: "base-conversions",
   quizId: "boolean-basics-quiz",
   learningObjectives: [
     "State the three basic Boolean operations and their algebraic symbols.",

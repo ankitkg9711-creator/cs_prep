@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, ChevronDown, ChevronRight, FileText, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, ClipboardCheck, FileText, X } from "lucide-react";
 import { subjectCategories } from "@/content/subject-categories";
-import { getSubject } from "@/content/subjects";
-import { getChaptersBySubject } from "@/content/chapters";
-import { getLessonsByChapter } from "@/content/lessons";
+import { getCurriculumItemHref, getCurriculumItemsForChapter, getSubject, getSubjectChapters } from "@/lib/curriculum";
 import { getSubjectStats } from "@/lib/content-stats";
 import { cn } from "@/lib/cn";
 
@@ -164,7 +162,7 @@ function SubjectDrawer({
   pathname: string;
   onClose: () => void;
 }) {
-  const chapters = getChaptersBySubject(subjectId);
+  const chapters = getSubjectChapters(subjectId);
   return (
     <>
       <Link
@@ -186,7 +184,7 @@ function SubjectDrawer({
             {chapters.map((c, idx) => {
               const chapterHref = `/subjects/${subjectId}/chapters/${c.id}/`;
               const isActive = pathname.startsWith(chapterHref);
-              const lessons = getLessonsByChapter(subjectId, c.id);
+              const items = getCurriculumItemsForChapter(subjectId, c.id);
               return (
                 <li key={c.id}>
                   <Link
@@ -204,25 +202,25 @@ function SubjectDrawer({
                     </span>
                     <span className="flex-1 truncate">{c.title}</span>
                   </Link>
-                  {isActive && lessons.length > 0 && (
+                  {isActive && items.length > 0 && (
                     <ul className="mt-1 ml-4 border-l border-border pl-2 space-y-0.5">
-                      {lessons.map((l) => {
-                        const lessonHref = `/subjects/${subjectId}/chapters/${c.id}/lessons/${l.id}/`;
-                        const isActiveLesson = pathname === lessonHref;
+                      {items.map((item) => {
+                        const itemHref = getCurriculumItemHref(item);
+                        const isActiveItem = pathname === itemHref;
                         return (
-                          <li key={l.id}>
+                          <li key={`${item.type}-${item.id}`}>
                             <Link
-                              href={lessonHref}
+                              href={itemHref}
                               onClick={onClose}
                               className={cn(
                                 "flex items-center gap-2 px-2 py-1 rounded-md text-[13px]",
-                                isActiveLesson
+                                isActiveItem
                                   ? "text-primary font-medium bg-primary/5"
                                   : "text-muted-fg hover:text-foreground hover:bg-surface-2",
                               )}
                             >
-                              <FileText className="w-3 h-3 shrink-0" />
-                              <span className="truncate">{l.title}</span>
+                              {item.type === "chapter-quiz" ? <ClipboardCheck className="w-3 h-3 shrink-0" /> : <FileText className="w-3 h-3 shrink-0" />}
+                              <span className="truncate">{item.title}</span>
                             </Link>
                           </li>
                         );

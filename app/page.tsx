@@ -9,18 +9,18 @@ import {
   Sparkles,
   Zap,
 } from "lucide-react";
-import { subjects } from "@/content/subjects";
-import { lessons } from "@/content/lessons";
 import { quizzes } from "@/content/quizzes";
+import { getOrderedLessons, getOrderedSubjects } from "@/lib/curriculum";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
 export default function HomePage() {
+  const subjects = getOrderedSubjects();
   const availableSubjects = subjects.filter(
     (s) => s.status !== "Planned",
   );
-  const totalLessons = lessons.length;
+  const totalLessons = getOrderedLessons().length;
   const totalQuizzes = quizzes.length;
 
   return (

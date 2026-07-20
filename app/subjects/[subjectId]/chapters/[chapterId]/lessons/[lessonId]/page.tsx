@@ -2,14 +2,20 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ClipboardList, Clock } from "lucide-react";
-import { lessons, getLesson } from "@/content/lessons";
-import { getChapter } from "@/content/chapters";
-import { getSubject } from "@/content/subjects";
-import { getAdjacentLessons } from "@/lib/navigation";
+import {
+  getAdjacentCurriculumItems,
+  getChapter,
+  getLesson,
+  getLessonBreadcrumb,
+  getCurriculumItemHref,
+  getOrderedLessons,
+  getSubject,
+} from "@/lib/curriculum";
 import { LessonRenderer } from "@/components/lesson/LessonRenderer";
 import { LessonRightRail } from "@/components/lesson/LessonRightRail";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Badge } from "@/components/ui/Badge";
+import { getQuiz } from "@/content/quizzes";
 
 interface Params {
   subjectId: string;
@@ -18,7 +24,7 @@ interface Params {
 }
 
 export function generateStaticParams(): Params[] {
-  return lessons.map((l) => ({
+  return getOrderedLessons().map((l) => ({
     subjectId: l.subjectId,
     chapterId: l.chapterId,
     lessonId: l.id,
@@ -45,23 +51,27 @@ export default async function LessonPage({
   const lesson = getLesson(lessonId);
   const subject = getSubject(subjectId);
   const chapter = getChapter(subjectId, chapterId);
-  if (!lesson || !subject || !chapter) notFound();
+  if (
+    !lesson ||
+    !subject ||
+    !chapter ||
+    lesson.subjectId !== subjectId ||
+    lesson.chapterId !== chapterId
+  ) notFound();
 
-  const { prev, next } = getAdjacentLessons(lesson.id);
+  const currentItem = {
+    type: "lesson" as const,
+    id: lesson.id,
+    subjectId: lesson.subjectId,
+  };
+  const { prev, next } = getAdjacentCurriculumItems(currentItem);
+  const breadcrumb = getLessonBreadcrumb(lesson.id);
+  if (!breadcrumb) notFound();
+  const lessonQuiz = lesson.quizId ? getQuiz(lesson.quizId) : undefined;
 
   return (
     <div className="min-w-0">
-      <Breadcrumbs
-        items={[
-          { label: "Subjects", href: "/subjects/" },
-          { label: subject.title, href: `/subjects/${subject.id}/` },
-          {
-            label: chapter.title,
-            href: `/subjects/${subject.id}/chapters/${chapter.id}/`,
-          },
-          { label: lesson.title },
-        ]}
-      />
+      <Breadcrumbs items={breadcrumb} />
 
       <div className="lesson-shell grid gap-8 xl:grid-cols-[minmax(0,1fr)_260px]">
         <div className="min-w-0">
@@ -83,7 +93,7 @@ export default async function LessonPage({
 
           <LessonRenderer lesson={lesson} />
 
-          {lesson.quizId && (
+          {lessonQuiz && (
             <div className="mt-10 rounded-2xl border border-border bg-gradient-to-br from-primary/10 to-accent/10 p-5">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
@@ -95,7 +105,7 @@ export default async function LessonPage({
                   </div>
                 </div>
                 <Link
-                  href={`/subjects/${subject.id}/chapters/${chapter.id}/quizzes/${lesson.quizId}/`}
+                  href={`/subjects/${subject.id}/chapters/${chapter.id}/quizzes/${lessonQuiz.id}/`}
                   className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-fg hover:opacity-90"
                 >
                   <ClipboardList className="w-4 h-4" /> Start quiz
@@ -107,11 +117,11 @@ export default async function LessonPage({
           <nav aria-label="Lesson navigation" className="mt-10 grid sm:grid-cols-2 gap-3">
             {prev ? (
               <Link
-                href={`/subjects/${prev.subjectId}/chapters/${prev.chapterId}/lessons/${prev.id}/`}
+                href={getCurriculumItemHref(prev)}
                 className="rounded-xl border border-border bg-surface p-4 hover:border-primary/40 transition-colors"
               >
                 <div className="flex items-center gap-1.5 text-xs text-muted mb-1">
-                  <ArrowLeft className="w-3 h-3" /> Previous
+                  <ArrowLeft className="w-3 h-3" /> {prev.type === "chapter-quiz" ? "Previous chapter quiz" : "Previous lesson"}
                 </div>
                 <div className="font-medium">{prev.title}</div>
               </Link>
@@ -120,11 +130,11 @@ export default async function LessonPage({
             )}
             {next && (
               <Link
-                href={`/subjects/${next.subjectId}/chapters/${next.chapterId}/lessons/${next.id}/`}
+                href={getCurriculumItemHref(next)}
                 className="rounded-xl border border-border bg-surface p-4 hover:border-primary/40 transition-colors sm:text-right"
               >
                 <div className="flex items-center gap-1.5 text-xs text-muted mb-1 sm:justify-end">
-                  Next <ArrowRight className="w-3 h-3" />
+                  {next.type === "chapter-quiz" ? "Chapter quiz" : next.chapterId !== lesson.chapterId ? "Next chapter" : "Next lesson"} <ArrowRight className="w-3 h-3" />
                 </div>
                 <div className="font-medium">{next.title}</div>
               </Link>

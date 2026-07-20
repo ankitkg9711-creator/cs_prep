@@ -1,5 +1,7 @@
-import { chapters } from "@/content/chapters";
-import { lessons } from "@/content/lessons";
+import {
+  getOrderedChapters,
+  getSubjectLessons,
+} from "@/lib/curriculum";
 
 export interface SubjectStats {
   publishedLessonCount: number;
@@ -17,10 +19,10 @@ const uniqueById = <T extends { id: string }>(items: T[]): T[] => {
 };
 
 export function getSubjectStats(subjectId: string): SubjectStats {
-  const subjectLessons = uniqueById(lessons.filter((lesson) => lesson.subjectId === subjectId));
+  const subjectLessons = uniqueById(getSubjectLessons(subjectId));
   const chapterIdsWithLessons = new Set(subjectLessons.map((lesson) => lesson.chapterId));
   const publishedChapterCount = uniqueById(
-    chapters.filter(
+    getOrderedChapters().filter(
       (chapter) =>
         chapter.subjectId === subjectId &&
         chapter.status === "available" &&

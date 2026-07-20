@@ -18,7 +18,6 @@ export const numberSystemsLesson: Lesson = {
     "Recognise where each system is used in computer science.",
   ],
   quizId: "number-systems-quiz",
-  nextLessonId: "base-conversions",
   blocks: [
     {
       type: "paragraph",

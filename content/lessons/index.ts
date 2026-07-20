@@ -15,37 +15,3 @@ export const allLessons: Lesson[] = generatedLessons;
 export const lessons: Lesson[] = generatedLessons.filter(
   (l) => (l.visibility ?? "published") === "published",
 );
-
-export function getLesson(id: string): Lesson | undefined {
-  return lessons.find((l) => l.id === id);
-}
-
-export function getLessonsByChapter(
-  subjectId: string,
-  chapterId: string,
-): Lesson[] {
-  return lessons
-    .filter((l) => l.subjectId === subjectId && l.chapterId === chapterId)
-    .sort((a, b) => a.order - b.order);
-}
-
-export function getLessonsBySubject(subjectId: string): Lesson[] {
-  return lessons
-    .filter((l) => l.subjectId === subjectId)
-    .sort((a, b) => a.order - b.order);
-}
-
-export function getLessonsByTopic(
-  subjectId: string,
-  chapterId: string,
-  topicId: string,
-): Lesson[] {
-  return lessons
-    .filter(
-      (l) =>
-        l.subjectId === subjectId &&
-        l.chapterId === chapterId &&
-        l.topicId === topicId,
-    )
-    .sort((a, b) => a.order - b.order);
-}
